@@ -147,7 +147,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
             <select id="color"><option value="rnd">Slumpad</option><option value="0">Röd</option><option value="1">Gul</option><option value="2">Blå</option><option value="3">Grön</option></select></div>
           <div><label for="mode">Sensor</label>
             <select id="mode"><option value="0">Nära</option><option value="1">Långt</option><option value="2">Vibration låg</option><option value="3">Vibration hög</option></select></div>
-          <div><label for="tmo">Max tid per ljus (s)</label><input type="number" id="tmo" min="0.5" max="10" step="0.5" value="2"></div>
+          <div><label for="tmo">Max tid per ljus (s)</label><input type="number" id="tmo" min="0.5" max="10" step="0.5" value="3"></div>
           <div><label for="pause">Paus mellan (ms)</label><input type="number" id="pause" min="0" max="5000" step="100" value="700"></div>
         </div>
         <label class="check"><input type="checkbox" id="sound" checked> Ljud vid träff</label>
@@ -230,7 +230,9 @@ async function addBle(){
   if(!bleOk){bleWarn('Bluetooth är inte tillgängligt här. Öppna den fristående filen i Chrome på Android eller datorn (Web Bluetooth fungerar inte i Safari på iPhone eller i inbäddade vyer).');return}
   try{
     const dev=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:'$'}],optionalServices:[NUS]});
-    const l={id:nextBleId++,name:'L'+(bleLamps.length+1)+' '+(dev.name||'okänd'),kind:'ble',lit:null,armedAt:0,bat:'',dev};
+    const m=/react-(\d+)/i.exec(dev.name||'');const num=m?+m[1]:900+nextBleId;
+    const l={id:nextBleId++,num,name:m?'Puck '+num:(dev.name||'Okänd puck'),kind:'ble',lit:null,armedAt:0,bat:'',dev};
+    const dup=bleLamps.find(x=>x.num===num);if(dup)removeBle(dup.id);
     log('sys','… ansluter till '+(dev.name||dev.id));
     const srv=await dev.gatt.connect();
     const svc=await srv.getPrimaryService(NUS);
@@ -240,7 +242,7 @@ async function addBle(){
     await l.tx.startNotifications();
     dev.addEventListener('gattserverdisconnected',()=>{log('sys','× '+l.name+' frånkopplad');clearInterval(l.hb);bleLamps=bleLamps.filter(x=>x!==l);renderAll()});
     l.hb=setInterval(()=>send(l,[0x20]),3000);
-    bleLamps.push(l);bleWarn('');
+    bleLamps.push(l);bleLamps.sort((a,b)=>a.num-b.num);bleWarn('');
     log('sys','✓ '+l.name+' ansluten');
     send(l,[0x20]);renderAll();
   }catch(e){
