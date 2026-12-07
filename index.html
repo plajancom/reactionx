@@ -17,6 +17,95 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+body.dev .user-only{display:none!important}
+/* ---------- användarläge: mörk app ---------- */
+body:not(.dev){--bg:#0b0d10;--ink:#f3f5f8;--muted:#98a1ad;--panel:#15181d;--line:#262b33;color-scheme:dark}
+body:not(.dev) .top,body:not(.dev) .main,body:not(.dev) .stats,body:not(.dev) .lower,body:not(.dev) .dev-panel{display:none!important}
+.screen{display:none;padding:22px max(16px,4vw) 110px;max-width:900px;margin:0 auto}
+body:not(.dev)[data-view=pucks] #uPucks,body:not(.dev)[data-view=train] #uTrain,body:not(.dev)[data-view=manual] #uManual,body:not(.dev)[data-view=stats] #uStats{display:block}
+.screen h2{font:700 clamp(34px,7vw,44px)/1 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px}
+.ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;margin-bottom:18px}
+.ptile{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 10px 12px;text-align:center;color:var(--ink);font:inherit;cursor:pointer}
+.ring{width:96px;height:96px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rc) calc(var(--p)*1%),#2a2f37 0)}
+.ring>span{width:80px;height:80px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2c3139,#16191d);display:grid;place-items:center;font:700 34px "Barlow Condensed",sans-serif;box-shadow:inset 0 -4px 0 #0b0c0e}
+.ptile.lit .ring>span{background:radial-gradient(circle at 50% 40%,#fff,#22d36b 45%,#0f7a3c);color:#06210f;box-shadow:0 0 26px #22d36b}
+.ptile b{display:block;font-size:16px}.ptile small{display:block;color:var(--muted);font-size:13px;line-height:1.35;margin-top:2px}
+.bigbtn{display:block;width:100%;min-height:58px;border-radius:16px;border:0;background:var(--acc);color:#1a0d00;font:700 19px Inter,sans-serif;cursor:pointer}
+.ghost{display:block;width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 16px Inter,sans-serif;cursor:pointer;margin-top:10px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;scrollbar-width:none}
+.cat{flex:none;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.cat[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.card{display:flex;flex-direction:column;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden;color:var(--ink);font:inherit;cursor:pointer;padding:0}
+.card .art{height:112px;position:relative;background:linear-gradient(135deg,var(--c1),var(--c2));display:flex;align-items:center;justify-content:center;gap:12px}
+.card .art i{width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.28);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.card .art i.on{background:radial-gradient(circle at 50% 40%,#fff,var(--dot) 55%);box-shadow:0 0 18px 4px var(--dot)}
+.card .txt{padding:14px 16px 16px}
+.card b{display:block;font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.card span{display:block;color:var(--muted);font-size:14px;margin-top:4px}
+.card em{display:inline-block;font-style:normal;font-size:13px;font-weight:600;margin-top:10px;color:var(--ink);background:#262b33;border-radius:8px;padding:3px 8px}
+.sheet{position:fixed;inset:0;z-index:40;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
+.sheet.on{display:flex}
+.sheet>div{width:min(560px,100%);background:#15181d;color:#f3f5f8;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px))}
+.sheet h3{font:700 34px/1 "Barlow Condensed",sans-serif;margin:0 0 6px}
+.step{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #262b33}
+.step>span{font-weight:600}
+.step .ctl{display:flex;align-items:center;gap:10px}
+.step button{width:48px;height:48px;border-radius:50%;border:1px solid #333a44;background:#1d2128;color:#f3f5f8;font:600 24px Inter,sans-serif;cursor:pointer}
+.step output{min-width:64px;text-align:center;font:700 28px "Barlow Condensed",sans-serif}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.rgrid div{background:#1d2128;border-radius:16px;padding:14px}
+.rgrid b{display:block;font:700 clamp(36px,10vw,48px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.rgrid span{color:#98a1ad;font-size:14px}
+#uRun{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;background:#0b0d10}
+body:not(.dev).running #uRun{display:flex}
+body:not(.dev).running .tabbar{display:none}
+.runtop{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 8px;color:#f3f5f8}
+.runtop b{font:700 26px "Barlow Condensed",sans-serif}
+.runtop span{color:#98a1ad;font-variant-numeric:tabular-nums}
+#uStage{flex:1;display:flex;min-height:0}
+#uStage .arena{flex:1;border-radius:0;min-height:0}
+#uStage .pods{gap:56px 18px}
+#uStage .pod{width:min(150px,100%)}
+.htiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.htiles div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.htiles b{display:block;font:700 clamp(26px,7vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.htiles span{color:var(--muted);font-size:13px}
+.hlist{display:grid;gap:10px}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.hrow b{font-weight:600}.hrow small{color:var(--muted);font-size:13px}
+.hrow .v{grid-row:1/3;grid-column:2;align-self:center;text-align:right;font:700 26px "Barlow Condensed",sans-serif;white-space:nowrap}
+.tut{position:fixed;inset:0;z-index:50;display:none;background:#0b0d10;color:#f3f5f8;flex-direction:column;padding:calc(18px + env(safe-area-inset-top,0px)) 22px calc(22px + env(safe-area-inset-bottom,0px))}
+.tut.on{display:flex}
+.tut .skip{align-self:flex-end;background:none;border:0;color:#98a1ad;font:600 16px Inter,sans-serif;min-height:44px;cursor:pointer}
+.tut .slide{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:520px;margin:0 auto;width:100%}
+.tut .pic{display:flex;justify-content:center;gap:16px;margin-bottom:34px;min-height:120px;align-items:center}
+.tut .pk{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2c3139,#16191d);box-shadow:inset 0 -6px 0 #08090b,0 10px 20px rgba(0,0,0,.5);display:grid;place-items:center;font:700 34px "Barlow Condensed",sans-serif;color:#c9ced6}
+.tut .pk.g{background:radial-gradient(circle at 50% 40%,#fff,#22d36b 45%,#0f7a3c);color:#06210f;box-shadow:0 0 40px 6px rgba(34,211,107,.55)}
+.tut .pk.o{background:radial-gradient(circle at 50% 40%,#fff,#ff7a1a 45%,#9a3412);color:#2a0d00;box-shadow:0 0 40px 6px rgba(255,122,26,.5)}
+.tut .pk.s{width:64px;height:64px;font-size:24px}
+.tut h3{font:700 clamp(34px,8vw,46px)/1.02 "Barlow Condensed",sans-serif;margin:0 0 12px}
+.tut p{font-size:17px;line-height:1.55;color:#c9ced6;margin:0 0 10px}
+.tut ol{margin:6px 0 0;padding-left:22px;font-size:17px;line-height:1.6;color:#c9ced6}
+.tut .dots{display:flex;justify-content:center;gap:8px;margin:18px 0}
+.tut .dots i{width:8px;height:8px;border-radius:4px;background:#333a44;transition:width .2s}
+.tut .dots i.on{width:24px;background:#ff7a1a}
+.tut .nav{display:grid;grid-template-columns:1fr 2fr;gap:10px;max-width:520px;margin:0 auto;width:100%}
+.tut .nav .ghost{margin:0}
+.help{position:absolute;top:22px;right:max(16px,4vw);width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 18px Inter,sans-serif;cursor:pointer}
+.screen{position:relative}
+.empty2{color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:16px;padding:22px;text-align:center}
+
+body:not(.dev) .adv{display:none!important}
+body:not(.dev) .top p{display:none}
+body:not(.dev) .wrap{padding-bottom:96px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--panel);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
+.tabbar button{border:0;background:transparent;color:var(--muted);font:600 14px Inter,sans-serif;min-height:56px;border-radius:12px;cursor:pointer;display:grid;place-items:center;gap:2px}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button[aria-current=page]{color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+#arenaStop{position:relative;z-index:4;margin-top:auto;align-self:center;min-width:180px;background:#fff;color:#111;border:0;font-size:18px}
+
 body:not(.dev) .dev-only{display:none!important}
 h1{cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .devtag{font:600 13px Inter,sans-serif;background:var(--acc);color:#1a0d00;border-radius:6px;padding:2px 8px;vertical-align:middle;margin-left:8px}
@@ -115,11 +204,12 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
       </div>
       <div class="pods" id="pods"></div>
       <div class="empty" id="empty" hidden>Inga puckar anslutna. Tryck på <b>Lägg till puck</b>.</div>
+      <button class="btn" id="arenaStop" hidden>Avsluta</button>
       <div class="count" id="count" aria-live="assertive"></div>
     </section>
 
     <div class="side">
-      <div class="panel">
+      <div class="panel" id="connPanel">
         <div class="tabs dev-only" role="group" aria-label="Läge">
           <button id="tabSim" aria-pressed="true">Simulerat</button>
           <button id="tabBle" aria-pressed="false">Bluetooth</button>
@@ -147,7 +237,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
         </div>
       </div>
 
-      <div class="panel">
+      <div class="panel adv">
         <h2>Övning</h2>
         <label for="drill">Läge</label>
         <select id="drill">
@@ -215,6 +305,66 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
   </div>
 </div>
 
+<main class="user-only">
+  <section class="screen" id="uPucks">
+    <button class="help" data-help aria-label="Så funkar det">?</button>
+    <h2>Puckar</h2>
+    <p class="sub">Slå på puckarna och lägg till dem en i taget. Tryck på en puck här för att se vilken det är.</p>
+    <div id="uWarn"></div>
+    <div class="ptiles" id="uTiles"></div>
+    <button class="bigbtn" id="uAdd">+ Lägg till puck</button>
+    <button class="ghost" id="uToTrain">Till övningarna</button>
+    <button class="ghost" data-help>Så funkar det</button>
+  </section>
+  <section class="screen" id="uTrain">
+    <button class="help" data-help aria-label="Så funkar det">?</button>
+    <h2>Övningar</h2>
+    <p class="sub" id="uTrainSub">Välj en övning.</p>
+    <div class="cats" id="uCats"></div>
+    <div class="cards" id="uCards"></div>
+  </section>
+  <section class="screen" id="uManual">
+    <h2>Manuellt</h2>
+    <p class="sub">Du är tränaren. Tryck på en puck på skärmen så tänds den, och appen mäter hur snabbt den släcks.</p>
+    <button class="bigbtn" id="uManStart">Starta manuellt läge</button>
+  </section>
+  <section class="screen" id="uStats">
+    <h2>Statistik</h2>
+    <p class="sub">Dina pass på den här telefonen.</p>
+    <div class="htiles" id="uHTiles"></div>
+    <div class="hlist" id="uHList"></div>
+  </section>
+</main>
+<div class="tut user-only" id="uTut" role="dialog" aria-label="Så funkar det">
+  <button class="skip" id="tutSkip">Hoppa över</button>
+  <div class="slide" id="tutSlide"></div>
+  <div class="dots" id="tutDots"></div>
+  <div class="nav"><button class="ghost" id="tutBack">Tillbaka</button><button class="bigbtn" id="tutNext">Nästa</button></div>
+</div>
+<div id="uRun" class="user-only">
+  <div class="runtop"><b id="uRunName">Övning</b><span id="uRunProg"></span></div>
+  <div id="uStage"></div>
+</div>
+<div class="sheet" id="uSetup"><div>
+  <h3 id="uSetName">Övning</h3>
+  <p class="sub" id="uSetDesc"></p>
+  <div id="uSteps"></div>
+  <button class="bigbtn" id="uGo" style="margin-top:18px">Starta</button>
+  <button class="ghost" id="uSetClose">Avbryt</button>
+</div></div>
+<div class="sheet" id="uResult"><div>
+  <h3>Bra jobbat!</h3>
+  <p class="sub" id="uResName"></p>
+  <div class="rgrid" id="uResGrid"></div>
+  <button class="bigbtn" id="uAgain">Kör igen</button>
+  <button class="ghost" id="uResClose">Klar</button>
+</div></div>
+<nav class="tabbar user-only" aria-label="Meny">
+  <button data-v="pucks"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Puckar</button>
+  <button data-v="train"><svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>Träna</button>
+  <button data-v="manual"><svg viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 0 1 4 0v6m0-1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-4a2 2 0 0 1 3-2l2 2"/></svg>Manuellt</button>
+  <button data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>Statistik</button>
+</nav>
 <script>
 {
 const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
@@ -259,7 +409,7 @@ function maybeBot(l){
 
 // ---------- Bluetooth ----------
 const bleOk=!!(navigator.bluetooth&&navigator.bluetooth.requestDevice);
-function bleWarn(msg){$('bleWarn').innerHTML=msg?'<p class="warn">'+msg+'</p>':''}
+function bleWarn(msg){const h=msg?'<p class="warn">'+msg+'</p>':'';$('bleWarn').innerHTML=h;const u=document.getElementById('uWarn');if(u)u.innerHTML=h}
 async function addBle(){
   if(!bleOk){bleWarn('Bluetooth är inte tillgängligt här. Öppna den fristående filen i Chrome på Android eller datorn (Web Bluetooth fungerar inte i Safari på iPhone eller i inbäddade vyer).');return}
   try{
@@ -339,12 +489,14 @@ function batInfo(l){
   return parts.join(' · ');
 }
 function renderBleList(){
+  if(typeof renderUPucks==='function'&&document.getElementById('uTiles'))renderUPucks();
   $('bleList').innerHTML=bleLamps.map(l=>{const p=l.pct;const cls=p==null?'':p<20?' low':p<40?' mid':'';return '<li><span><b>'+esc(l.name)+'</b>'+(p!=null?' · '+p+' %':'')+'</span><button class="btn" data-rm="'+l.id+'" style="min-height:36px">Koppla från</button><span class="batbar'+cls+'"><i style="width:'+(p||0)+'%"></i></span><span class="batinfo">'+esc(batInfo(l))+'</span></li>'}).join('')||'<li class="note">Inga puckar anslutna ännu.</li>';
   $('hexLamp').innerHTML=bleLamps.map(l=>'<option value="'+l.id+'">'+esc(l.name)+'</option>').join('')||'<option value="">–</option>';
 }
 function fmt(ms){return ms==null?'–':ms>=1000?(ms/1000).toFixed(2)+' s':Math.round(ms)+' ms'}
 function renderStats(){
   const r=run?run.results:[];
+  const pg=document.getElementById('uRunProg');if(pg&&run)pg.textContent=run.drill==='timed'?r.length+' träffar':run.drill==='manual'?r.length+' träffar':r.length+' av '+run.n+' · '+(run.miss+run.wrong)+' miss';
   const ms=r.map(x=>x.ms);
   $('sHits').textContent=r.length;
   $('sAvg').textContent=ms.length?fmt(ms.reduce((a,b)=>a+b,0)/ms.length):'–';
@@ -398,7 +550,7 @@ function start(){
   stop(true);
   run={alive:true,drill:d,n:Math.max(1,+$('nLights').value||20),tmo:Math.max(.5,+$('tmo').value||3)*1000,results:[],miss:0,wrong:0,shown:0,timers:[],seq:0,prev:null,round:null};
   lamps().forEach(off);
-  $('start').disabled=true;$('stop').disabled=false;$('last').textContent='–';
+  $('start').disabled=true;$('stop').disabled=false;setRunning(true);$('last').textContent='–';
   renderStats();
   if(d==='manual'){setState('Tryck på en puck för att tända den');return}
   let c=3;const cel=$('count');cel.classList.add('on');cel.textContent=c;setState('Gör dig redo');
@@ -476,15 +628,16 @@ function finish(){
   const avg=ms.length?ms.reduce((a,b)=>a+b,0)/ms.length:null;
   setState('Klart: '+r.results.length+' träffar, snitt '+fmt(avg));
   const d=new Date();
-  if(r.results.length||r.miss||r.wrong){const h=loadHist();h.unshift({date:d.toLocaleDateString('sv-SE')+' '+d.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}),drill:DRILLS[r.drill]+(r.drill==='timed'?' '+r.results.length+' st':'')+(mode==='sim'?' (sim)':''),avg,best:ms.length?Math.min(...ms):null,miss:r.miss+r.wrong});saveHist(h);renderHist()}
-  $('start').disabled=false;$('stop').disabled=true;
+  if(r.results.length||r.miss||r.wrong){const h=loadHist();h.unshift({date:d.toLocaleDateString('sv-SE')+' '+d.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}),drill:(r.label||DRILLS[r.drill])+(mode==='sim'?' (sim)':''),hits:r.results.length,avg,best:ms.length?Math.min(...ms):null,miss:r.miss+r.wrong});saveHist(h);renderHist()}
+  if(typeof showResult==='function')showResult(r,avg,ms);
+  $('start').disabled=false;$('stop').disabled=true;setRunning(false);
 }
 function stop(silent){
   if(run&&run.alive&&run.drill==='manual'&&!silent){finish();return}
   if(run){run.alive=false;run.timers.forEach(clearTimeout)}
   $('count').classList.remove('on');
   lamps().forEach(off);
-  $('start').disabled=false;$('stop').disabled=true;
+  $('start').disabled=false;$('stop').disabled=true;setRunning(false);
   if(!silent)setState('Stoppad');
 }
 function renderChips(){
@@ -527,18 +680,118 @@ let taps=[];
 const drillHTML=$('drill').innerHTML;
 function buildDrills(on){
   const cur=$('drill').value,sel=$('drill');
-  if(on)sel.innerHTML=drillHTML;
-  else{const t=document.createElement('select');t.innerHTML=drillHTML;sel.innerHTML=[...t.querySelectorAll('option[data-user]')].map(o=>o.outerHTML).join('')}
+  sel.innerHTML=drillHTML;
+  if(!on)excluded.clear();
   sel.value=[...sel.options].some(o=>o.value===cur)?cur:'random';
   if(!on)$('color').value='rnd';
   showDrillFields();
 }
-function setDev(on){document.body.classList.toggle('dev',on);buildDrills(on);try{localStorage.setItem('reactionx-test',on?'1':'0')}catch(e){}if(!on&&mode!=='ble')setMode('ble')}
+function setDev(on){document.body.classList.toggle('dev',on);buildDrills(on);if(typeof placeArena==='function')placeArena();try{localStorage.setItem('reactionx-test',on?'1':'0')}catch(e){}if(!on&&mode!=='ble')setMode('ble')}
 $('title').addEventListener('click',()=>{const t=Date.now();taps=taps.filter(x=>t-x<4000);taps.push(t);if(taps.length>=10){taps=[];const on=!document.body.classList.contains('dev');setDev(on);setState(on?'Testläge på':'Testläge av')}});
 let devOn=false;try{devOn=localStorage.getItem('reactionx-test')==='1'}catch(e){}
 document.body.classList.toggle('dev',devOn);buildDrills(devOn);
+// ---------- användarläge ----------
+function setRunning(on){document.body.classList.toggle('running',on);$('arenaStop').hidden=!on}
+const CATS=['Alla','Reaktion','Snabbhet','Beslut','Flera'];
+const ACTS=[
+  {id:'snabba',cat:'Reaktion',name:'Snabba händer',desc:'En puck i taget i slumpad ordning.',c:['#ff7a1a','#e0322b'],dot:'#ffd21f',lit:[1],drill:'random',p:{n:20,tmo:3,pMin:500,pMax:1500},step:'n'},
+  {id:'oforutsagbar',cat:'Reaktion',name:'Oförutsägbar',desc:'Långa och korta pauser om vartannat, samma puck kan komma igen.',c:['#f97316','#b91c1c'],dot:'#fff',lit:[0,2],drill:'random2',p:{n:20,tmo:3,pMin:300,pMax:3000},step:'n'},
+  {id:'blixt',cat:'Snabbhet',name:'Blixten',desc:'Högt tempo med korta pauser.',c:['#2f8cff','#1340a8'],dot:'#7dd3fc',lit:[2],drill:'random',p:{n:30,tmo:2,pMin:150,pMax:500},step:'n'},
+  {id:'jakt',cat:'Snabbhet',name:'Tidsjakt',desc:'Så många träffar som möjligt innan tiden tar slut.',c:['#0ea5e9','#1e3a8a'],dot:'#fff',lit:[1],drill:'timed',p:{t:30,tmo:2,pMin:100,pMax:400},step:'t'},
+  {id:'gronrod',cat:'Beslut',name:'Grön går, röd står',desc:'Slå bara när puck lyser grönt.',c:['#16a34a','#065f46'],dot:'#22d36b',lit:[0],dot2:'#ff3b3b',drill:'nogo',p:{n:20,tmo:2,pMin:500,pMax:1500},step:'n'},
+  {id:'farg',cat:'Beslut',name:'Hitta färgen',desc:'Alla tänds i olika färger. Slå den färg som visas.',c:['#22c55e','#0f766e'],dot:'#ffd21f',lit:[0,1,2],drill:'target',p:{n:15,tmo:3,pMin:500,pMax:1200},step:'n',min:2},
+  {id:'dubbel',cat:'Flera',name:'Dubbelslag',desc:'Två puckar tänds samtidigt. Släck båda.',c:['#eab308','#c2410c'],dot:'#fff',lit:[0,2],drill:'multi',p:{n:20,k:2,tmo:3,pMin:500,pMax:1200},step:'n',min:2},
+  {id:'alla',cat:'Flera',name:'Släck alla',desc:'Alla puckar tänds. Släck dem så fort du kan.',c:['#facc15','#a16207'],dot:'#fff',lit:[0,1,2],drill:'all',p:{n:20,tmo:4,pMin:800,pMax:1500},step:'n'},
+  {id:'varvet',cat:'Reaktion',name:'Varvet runt',desc:'Puckarna tänds i nummerordning.',c:['#fb923c','#9a3412'],dot:'#fff',lit:[1],drill:'seq',p:{n:20,tmo:3,pMin:300,pMax:800},step:'n'}];
+let cat='Alla',cur=null,setVal=0,lastAct=null;
+function renderCards(){
+  $('uCats').innerHTML=CATS.map(c=>'<button class="cat" data-c="'+c+'" aria-pressed="'+(c===cat)+'">'+c+'</button>').join('');
+  $('uCards').innerHTML=ACTS.filter(a=>cat==='Alla'||a.cat===cat).map(a=>'<button class="card" data-a="'+a.id+'" style="--c1:'+a.c[0]+';--c2:'+a.c[1]+';--dot:'+a.dot+'"><div class="art">'+[0,1,2].map(i=>'<i class="'+(a.lit.includes(i)?'on':'')+'"'+(a.dot2&&i===2?' style="--dot:'+a.dot2+'" class="on"':'')+'></i>').join('')+'</div><div class="txt"><b>'+a.name+'</b><span>'+a.desc+'</span><em>'+(a.step==='t'?a.p.t+' sekunder':a.p.n+' ljus')+(a.min?' · minst '+a.min+' puckar':'')+'</em></div></button>').join('');
+  const n=lamps().length;$('uTrainSub').textContent=n?n+(n===1?' puck ansluten.':' puckar anslutna.')+' Välj en övning.':'Anslut puckar först under Puckar.';
+}
+function renderSteps(){
+  const a=cur;const lab=a.step==='t'?'Speltid':'Antal ljus',unit=a.step==='t'?' s':'';
+  $('uSteps').innerHTML='<div class="step"><span>'+lab+'</span><div class="ctl"><button data-d="-1" aria-label="Minska">−</button><output>'+setVal+unit+'</output><button data-d="1" aria-label="Öka">+</button></div></div><div class="step"><span>Puckar</span><div class="ctl"><output>'+lamps().length+'</output></div></div>';
+}
+function openSetup(id){
+  cur=ACTS.find(a=>a.id===id);if(!cur)return;
+  setVal=cur.step==='t'?cur.p.t:cur.p.n;
+  $('uSetName').textContent=cur.name;$('uSetDesc').textContent=cur.desc;renderSteps();$('uSetup').classList.add('on');
+}
+function closeSheets(){$('uSetup').classList.remove('on');$('uResult').classList.remove('on')}
+function runAct(a,val){
+  const n=lamps().length;
+  if(!n){closeSheets();setView('pucks');setState('Anslut puckar först');return}
+  if(a.min&&n<a.min){$('uSetDesc').textContent='Den här övningen kräver minst '+a.min+' puckar.';return}
+  closeSheets();lastAct={a,val};
+  $('drill').value=a.drill;$('tmo').value=a.p.tmo;$('pMin').value=a.p.pMin;$('pMax').value=a.p.pMax;$('color').value='rnd';
+  if(a.p.k)$('kMulti').value=a.p.k;
+  if(a.step==='t')$('tTime').value=val;else $('nLights').value=val;
+  showDrillFields();$('uRunName').textContent=a.name;
+  start();if(run&&run.alive)run.label=a.name;
+}
+function showResult(r,avg,ms){
+  if(document.body.classList.contains('dev'))return;
+  $('uResName').textContent=(r.label||DRILLS[r.drill]);
+  const cells=[[r.results.length,'träffar'],[fmt(avg),'snitt'],[ms.length?fmt(Math.min(...ms)):'–','bästa'],[r.miss+r.wrong,r.wrong?'missar och fel':'missar']];
+  $('uResGrid').innerHTML=cells.map(c=>'<div><b>'+esc(c[0])+'</b><span>'+c[1]+'</span></div>').join('');
+  $('uAgain').hidden=r.drill==='manual'&&false;
+  $('uResult').classList.add('on');renderUStats();
+}
+function renderUPucks(){
+  const t=$('uTiles');if(!t)return;
+  t.innerHTML=bleLamps.length?bleLamps.map(l=>{const p=l.pct==null?0:l.pct,rc=p<20?'#ef4444':p<40?'#eab308':'#22c55e';return '<button class="ptile'+(l.lit!==null?' lit':'')+'" data-id="'+l.id+'"><div class="ring" style="--p:'+p+';--rc:'+rc+'"><span>'+(l.num<900?l.num:'?')+'</span></div><b>'+(l.pct==null?'…':l.pct+' %')+'</b><small>'+esc(batInfo(l).replace(/ · /g,'\n').split('\n')[0])+'</small></button>'}).join(''):'<div class="empty2" style="grid-column:1/-1">Inga puckar än. Slå på en puck och tryck på knappen nedan.</div>';
+}
+function renderUStats(){
+  const h=loadHist();
+  const best=h.filter(x=>x.best!=null).map(x=>x.best);
+  const recent=h.slice(0,5).filter(x=>x.avg!=null).map(x=>x.avg);
+  $('uHTiles').innerHTML=[[h.length,'pass'],[best.length?fmt(Math.min(...best)):'–','bästa tid'],[recent.length?fmt(recent.reduce((a,b)=>a+b,0)/recent.length):'–','snitt senaste 5']].map(c=>'<div><b>'+esc(c[0])+'</b><span>'+c[1]+'</span></div>').join('');
+  $('uHList').innerHTML=h.length?h.slice(0,30).map(x=>'<div class="hrow"><b>'+esc(x.drill)+'</b><span class="v">'+esc(fmt(x.avg))+'</span><small>'+esc(x.date)+' · '+(x.hits!=null?esc(x.hits)+' träffar · ':'')+'bästa '+esc(fmt(x.best))+' · '+esc(x.miss)+' miss</small></div>').join(''):'<div class="empty2">Inga pass än. Kör en övning så hamnar resultatet här.</div>';
+}
+// ---------- guide ----------
+const TUT=[
+  {pic:'<div class="pk o">RX</div>',h:'Välkommen!',b:'<p>Med appen styr du dina ReactionX-puckar från mobilen. Puckarna lyser, och du släcker dem så snabbt du kan. Appen mäter din reaktionstid.</p><p>Det här tar en minut att gå igenom.</p>'},
+  {pic:'<div class="pk">1</div><div class="pk">2</div><div class="pk">3</div>',h:'Förbered puckarna',b:'<ol><li>Ladda puckarna. De syns inte medan de laddar.</li><li>Slå på puckarna du vill använda.</li><li>Stäng den vanliga ReactionX-appen, så att den inte tar puckarna.</li><li>Slå på Bluetooth i mobilen och använd Chrome.</li></ol>'},
+  {pic:'<div class="pk">2</div><div class="pk g">3</div>',h:'Koppla in',b:'<ol><li>Gå till <b>Puckar</b> och tryck <b>Lägg till puck</b>.</li><li>Välj en puck i listan, t.ex. <b>$REACT-3-</b>, och tryck Parkoppla.</li><li>Upprepa för varje puck.</li></ol><p>Tryck på en puck i appen så blinkar den grönt. Då vet du vilken som är vilken.</p>'},
+  {pic:'<div class="pk s">3</div><div class="pk g">GO</div><div class="pk s">1</div>',h:'Träna',b:'<ol><li>Gå till <b>Träna</b> och välj en övning.</li><li>Välj antal ljus eller tid och tryck <b>Starta</b>.</li><li>Efter nedräkningen tänds puckarna. Släck en tänd puck genom att föra handen nära toppen på den.</li></ol><p>När passet är klart ser du träffar, snitt och bästa tid.</p>'},
+  {pic:'<div class="pk g">✓</div>',h:'Manuellt och statistik',b:'<p><b>Manuellt</b> är för tränaren: tryck på en puck i appen så tänds den, och appen mäter hur snabbt spelaren släcker den.</p><p><b>Statistik</b> visar alla dina pass. Batterinivån för varje puck ser du under <b>Puckar</b>.</p><p>Du hittar den här guiden igen under frågetecknet.</p>'}];
+let tutI=0;
+function renderTut(){const t=TUT[tutI];$('tutSlide').innerHTML='<div class="pic">'+t.pic+'</div><h3>'+t.h+'</h3>'+t.b;$('tutDots').innerHTML=TUT.map((_,i)=>'<i class="'+(i===tutI?'on':'')+'"></i>').join('');$('tutBack').style.visibility=tutI?'visible':'hidden';$('tutNext').textContent=tutI===TUT.length-1?'Kom igång':'Nästa'}
+function openTut(){tutI=0;renderTut();$('uTut').classList.add('on')}
+function closeTut(){$('uTut').classList.remove('on');try{localStorage.setItem('reactionx-guide','1')}catch(e){}setView(bleLamps.length?'train':'pucks')}
+$('tutNext').addEventListener('click',()=>{if(tutI<TUT.length-1){tutI++;renderTut()}else closeTut()});
+$('tutBack').addEventListener('click',()=>{if(tutI>0){tutI--;renderTut()}});
+$('tutSkip').addEventListener('click',closeTut);
+document.addEventListener('click',e=>{if(e.target.closest('[data-help]'))openTut()});
+let view='pucks';
+function setView(v){
+  view=v;document.body.dataset.view=v;closeSheets();
+  document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
+  if(v==='train')renderCards();if(v==='pucks')renderUPucks();if(v==='stats')renderUStats();
+  scrollTo(0,0);
+}
+function placeArena(){const a=document.querySelector('.arena');if(document.body.classList.contains('dev'))document.querySelector('.main').prepend(a);else $('uStage').appendChild(a)}
+document.querySelector('.tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+$('uCats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(b){cat=b.dataset.c;renderCards()}});
+$('uCards').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)openSetup(b.dataset.a)});
+$('uSteps').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const d=+b.dataset.d;setVal=cur.step==='t'?Math.min(300,Math.max(10,setVal+d*10)):Math.min(100,Math.max(5,setVal+d*5));renderSteps()});
+$('uGo').addEventListener('click',()=>runAct(cur,setVal));
+$('uSetClose').addEventListener('click',closeSheets);
+$('uResClose').addEventListener('click',closeSheets);
+$('uAgain').addEventListener('click',()=>{if(lastAct)runAct(lastAct.a,lastAct.val)});
+$('uAdd').addEventListener('click',addBle);
+$('uToTrain').addEventListener('click',()=>setView('train'));
+$('uTiles').addEventListener('click',e=>{const b=e.target.closest('.ptile');if(!b||(run&&run.alive))return;const l=bleLamps.find(x=>x.id===+b.dataset.id);if(!l||l.lit!==null)return;arm(l,3);renderUPucks();setTimeout(()=>{off(l);renderUPucks()},1500)});
+$('uManStart').addEventListener('click',()=>{if(!lamps().length){setView('pucks');return}lastAct={a:{name:'Manuellt',drill:'manual',p:{tmo:3,pMin:0,pMax:0},step:'n'},val:0};$('drill').value='manual';$('color').value='rnd';showDrillFields();$('uRunName').textContent='Manuellt';start();if(run&&run.alive)run.label='Manuellt'});
+$('arenaStop').addEventListener('click',()=>stop());
+
 makeSim(6);showDrillFields();renderAll();renderStats();renderHist();
 if(!devOn)setMode('ble');
+placeArena();
+setView(bleLamps.length?'train':'pucks');
+let seen=false;try{seen=localStorage.getItem('reactionx-guide')==='1'}catch(e){}
+if(!seen&&!devOn)openTut();
 log('sys','Simulerat läge. Bytes som skulle skickas till riktiga lampor visas här.');
 }
 </script>
