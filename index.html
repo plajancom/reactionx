@@ -737,7 +737,7 @@ document.querySelectorAll('.screen h2').forEach(h=>h.addEventListener('click',de
 let devOn=false;try{devOn=localStorage.getItem('reactionx-test')==='1'}catch(e){}
 document.body.classList.toggle('dev',devOn);buildDrills(devOn);
 // ---------- användarläge ----------
-function setRunning(on){document.body.classList.toggle('running',on);$('arenaStop').hidden=!on}
+function setRunning(on){document.body.classList.toggle('running',on);$('arenaStop').hidden=!on;if(on&&!document.body.classList.contains('dev')){try{history.pushState({run:1},'','#pass')}catch(e){}}}
 const CATS=['Alla','Reaktion','Snabbhet','Beslut','Flera'];
 const ACTS=[
   {id:'snabba',cat:'Reaktion',name:'Snabba händer',desc:'En puck i taget i slumpad ordning.',c:['#ff7a1a','#e0322b'],dot:'#ffd21f',lit:[1],drill:'random',p:{n:20,tmo:3,pMin:500,pMax:1500},step:'n'},
@@ -811,7 +811,9 @@ $('tutBack').addEventListener('click',()=>{if(tutI>0){tutI--;renderTut()}});
 $('tutSkip').addEventListener('click',closeTut);
 document.addEventListener('click',e=>{if(e.target.closest('[data-help]'))openTut()});
 let view='pucks';
-function setView(v){
+const VIEWS=['pucks','train','manual','stats'];
+function setView(v,fromPop){
+  if(!fromPop&&location.hash!=='#'+v){try{history.pushState({v},'','#'+v)}catch(e){}}
   view=v;document.body.dataset.view=v;closeSheets();
   document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
   if(v==='train')renderCards();if(v==='pucks')renderUPucks();if(v==='stats')renderUStats();
@@ -837,7 +839,16 @@ $('arenaStop').addEventListener('click',()=>stop());
 makeSim(6);showDrillFields();renderAll();renderStats();renderHist();
 if(!devOn)setMode('ble');
 placeArena();
-setView(bleLamps.length?'train':'pucks');
+addEventListener('popstate',()=>{
+  if(document.body.classList.contains('dev'))return;
+  if($('uTut').classList.contains('on')){closeTut();return}
+  if(run&&run.alive){stop();return}
+  if($('uSetup').classList.contains('on')||$('uResult').classList.contains('on')){closeSheets();return}
+  const h=location.hash.slice(1);setView(VIEWS.includes(h)?h:view,true);
+});
+addEventListener('beforeunload',e=>{if(bleLamps.length){e.preventDefault();e.returnValue=''}});
+{const h=location.hash.slice(1);try{history.replaceState({v:'pucks'},'',location.pathname+location.search)}catch(e){}if(VIEWS.includes(h))view=h}
+setView(bleLamps.length?'train':(VIEWS.includes(view)&&view!=='pucks'?view:'pucks'));
 let seen=false;try{seen=localStorage.getItem('reactionx-guide')==='1'}catch(e){}
 if(!seen&&!devOn)openTut();
 if(canRemember)reconnectAll(true);
