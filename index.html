@@ -309,10 +309,11 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
   <section class="screen" id="uPucks">
     <button class="help" data-help aria-label="Så funkar det">?</button>
     <h2>Puckar</h2>
-    <p class="sub">Slå på puckarna och lägg till dem en i taget. Tryck på en puck här för att se vilken det är.</p>
+    <p class="sub">Första gången lägger du till varje puck en gång. Sedan räcker det att trycka <b>Anslut alla igen</b>. Tryck på en puck här för att se vilken det är.</p>
     <div id="uWarn"></div>
     <div class="ptiles" id="uTiles"></div>
-    <button class="bigbtn" id="uAdd">+ Lägg till puck</button>
+    <button class="bigbtn" id="uAll">Anslut alla igen</button>
+    <button class="ghost" id="uAdd">+ Lägg till ny puck</button>
     <button class="ghost" id="uToTrain">Till övningarna</button>
     <button class="ghost" data-help>Så funkar det</button>
   </section>
@@ -410,32 +411,75 @@ function maybeBot(l){
 // ---------- Bluetooth ----------
 const bleOk=!!(navigator.bluetooth&&navigator.bluetooth.requestDevice);
 function bleWarn(msg){const h=msg?'<p class="warn">'+msg+'</p>':'';$('bleWarn').innerHTML=h;const u=document.getElementById('uWarn');if(u)u.innerHTML=h}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('tog för lång tid')),ms))]);
+const connecting=new Set();
+async function connectDevice(dev,quiet){
+  if(connecting.has(dev.id)||bleLamps.some(x=>x.dev.id===dev.id&&x.rx&&dev.gatt.connected))return true;
+  connecting.add(dev.id);
+  const m=/react-(\d+)/i.exec(dev.name||'');const num=m?+m[1]:900+nextBleId;
+  const name=m?'Puck '+num:(dev.name||'Okänd puck');
+  try{
+    for(let tryNo=1;tryNo<=3;tryNo++){
+      try{
+        log('sys','… ansluter till '+name+(tryNo>1?' (försök '+tryNo+')':''));
+        if(!quiet)setState('Ansluter till '+name+'…');
+        const srv=await withTimeout(dev.gatt.connect(),10000);
+        const svc=await withTimeout(srv.getPrimaryService(NUS),8000);
+        const rx=await svc.getCharacteristic(RX),tx=await svc.getCharacteristic(TX);
+        const old=bleLamps.find(x=>x.num===num);if(old){clearInterval(old.hb);bleLamps=bleLamps.filter(x=>x!==old)}
+        const l={id:nextBleId++,num,name,kind:'ble',lit:null,armedAt:0,bat:old?old.bat:'',pct:old?old.pct:null,samples:old?old.samples:[],dev,rx,tx};
+        tx.addEventListener('characteristicvaluechanged',e=>{if(!bleLamps.includes(l))return;const v=e.target.value;onNotify(l,Array.from(new Uint8Array(v.buffer,v.byteOffset,v.byteLength)))});
+        await tx.startNotifications();
+        if(!dev._rxWatch){dev._rxWatch=true;dev.addEventListener('gattserverdisconnected',()=>onDrop(dev))}
+        l.hb=setInterval(()=>send(l,[0x20]),3000);
+        bleLamps.push(l);bleLamps.sort((a,b)=>a.num-b.num);bleWarn('');
+        log('sys','✓ '+name+' ansluten');setState(name+' ansluten');
+        send(l,[0x20]);renderAll();return true;
+      }catch(e){
+        log('sys','! '+name+': '+e.message);try{dev.gatt.disconnect()}catch(x){}
+        if(tryNo<3)await sleep(800*tryNo);
+      }
+    }
+    if(!quiet)bleWarn('Kunde inte ansluta till '+esc(name)+'. Kontrollera att den är påslagen, inte laddar, och att ReactionX-appen är stängd. Prova sedan igen.');
+    return false;
+  }finally{connecting.delete(dev.id)}
+}
+function onDrop(dev){
+  const l=bleLamps.find(x=>x.dev.id===dev.id);
+  if(!l||l.removed)return;
+  log('sys','× '+l.name+' tappade anslutningen, försöker igen');
+  clearInterval(l.hb);l.lit=null;
+  if(run&&run.alive&&run.round)run.round.delete(l);
+  bleLamps=bleLamps.filter(x=>x!==l);renderAll();
+  setTimeout(()=>connectDevice(dev,true),1000);
+}
 async function addBle(){
-  if(!bleOk){bleWarn('Bluetooth är inte tillgängligt här. Öppna den fristående filen i Chrome på Android eller datorn (Web Bluetooth fungerar inte i Safari på iPhone eller i inbäddade vyer).');return}
+  if(!bleOk){bleWarn('Bluetooth är inte tillgängligt här. Öppna appen i Chrome på Android eller datorn.');return}
   try{
     const dev=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:'$'}],optionalServices:[NUS]});
-    const m=/react-(\d+)/i.exec(dev.name||'');const num=m?+m[1]:900+nextBleId;
-    const l={id:nextBleId++,num,name:m?'Puck '+num:(dev.name||'Okänd puck'),kind:'ble',lit:null,armedAt:0,bat:'',dev};
-    const dup=bleLamps.find(x=>x.num===num);if(dup)removeBle(dup.id);
-    log('sys','… ansluter till '+(dev.name||dev.id));
-    const srv=await dev.gatt.connect();
-    const svc=await srv.getPrimaryService(NUS);
-    l.rx=await svc.getCharacteristic(RX);
-    l.tx=await svc.getCharacteristic(TX);
-    l.tx.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;onNotify(l,Array.from(new Uint8Array(v.buffer,v.byteOffset,v.byteLength)))});
-    await l.tx.startNotifications();
-    dev.addEventListener('gattserverdisconnected',()=>{log('sys','× '+l.name+' frånkopplad');clearInterval(l.hb);bleLamps=bleLamps.filter(x=>x!==l);renderAll()});
-    l.hb=setInterval(()=>send(l,[0x20]),3000);
-    bleLamps.push(l);bleLamps.sort((a,b)=>a.num-b.num);bleWarn('');
-    log('sys','✓ '+l.name+' ansluten');
-    send(l,[0x20]);renderAll();
+    await connectDevice(dev,false);
   }catch(e){
-    if(e.name==='NotFoundError')log('sys','Ingen lampa vald');
-    else if(e.name==='SecurityError'||/permission|policy|allowed/i.test(e.message))bleWarn('Den här vyn får inte använda Bluetooth. Öppna den fristående filen direkt i Chrome i stället.');
-    else{log('sys','! '+e.message);bleWarn('Kunde inte ansluta: '+esc(e.message)+'. Om lampan inte syns: kontrollera att den är i Bluetooth-läge och att ReactionX-appen är stängd.')}
+    if(e.name==='NotFoundError')log('sys','Ingen puck vald');
+    else if(e.name==='SecurityError'||/permission|policy|allowed/i.test(e.message))bleWarn('Den här vyn får inte använda Bluetooth. Öppna appen direkt i Chrome i stället.');
+    else{log('sys','! '+e.message);bleWarn('Kunde inte ansluta: '+esc(e.message))}
   }
 }
-function removeBle(id){const l=bleLamps.find(x=>x.id===id);if(!l)return;clearInterval(l.hb);try{l.dev.gatt.disconnect()}catch(e){}bleLamps=bleLamps.filter(x=>x!==l);renderAll()}
+const canRemember=!!(navigator.bluetooth&&navigator.bluetooth.getDevices);
+async function reconnectAll(quiet){
+  if(!canRemember){if(!quiet)bleWarn('Den här Chrome-versionen kan inte komma ihåg puckar. Lägg till dem en i taget, eller slå på <b>chrome://flags</b> → <b>Web Bluetooth new permissions backend</b> → Enabled och starta om Chrome.');return}
+  let devs=[];try{devs=await navigator.bluetooth.getDevices()}catch(e){return}
+  devs=devs.filter(d=>/react-/i.test(d.name||'')||(d.name||'').startsWith('$'));
+  const todo=devs.filter(d=>!bleLamps.some(x=>x.dev.id===d.id));
+  if(!todo.length){if(!quiet)setState(devs.length?'Alla kända puckar är redan anslutna':'Inga sparade puckar än. Lägg till dem en gång först.');return}
+  const b=document.getElementById('uAll');if(b){b.disabled=true;b.textContent='Ansluter '+todo.length+' puckar…'}
+  let ok=0;
+  for(const d of todo){if(await connectDevice(d,true))ok++}
+  if(b){b.disabled=false;b.textContent='Anslut alla igen'}
+  setState(ok+' av '+todo.length+' puckar anslutna');
+  if(ok<todo.length&&!quiet)bleWarn((todo.length-ok)+' puck(ar) svarade inte. Kontrollera att de är påslagna och tryck Anslut alla igen.');
+}
+function removeBle(id){const l=bleLamps.find(x=>x.id===id);if(!l)return;l.removed=true;clearInterval(l.hb);try{l.dev.gatt.disconnect()}catch(e){}bleLamps=bleLamps.filter(x=>x!==l);renderAll()}
 function hexSend(){
   const l=bleLamps.find(x=>x.id===+$('hexLamp').value);
   const raw=$('hex').value.replace(/0x/gi,'').replace(/[^0-9a-f]/gi,'');const bytes=raw.length&&raw.length%2===0?raw.match(/../g).map(h=>parseInt(h,16)):[NaN];
@@ -755,7 +799,7 @@ function renderUStats(){
 const TUT=[
   {pic:'<div class="pk o">RX</div>',h:'Välkommen!',b:'<p>Med appen styr du dina ReactionX-puckar från mobilen. Puckarna lyser, och du släcker dem så snabbt du kan. Appen mäter din reaktionstid.</p><p>Det här tar en minut att gå igenom.</p>'},
   {pic:'<div class="pk">1</div><div class="pk">2</div><div class="pk">3</div>',h:'Förbered puckarna',b:'<ol><li>Ladda puckarna. De syns inte medan de laddar.</li><li>Slå på puckarna du vill använda.</li><li>Stäng den vanliga ReactionX-appen, så att den inte tar puckarna.</li><li>Slå på Bluetooth i mobilen och använd Chrome.</li></ol>'},
-  {pic:'<div class="pk">2</div><div class="pk g">3</div>',h:'Koppla in',b:'<ol><li>Gå till <b>Puckar</b> och tryck <b>Lägg till puck</b>.</li><li>Välj en puck i listan, t.ex. <b>$REACT-3-</b>, och tryck Parkoppla.</li><li>Upprepa för varje puck.</li></ol><p>Tryck på en puck i appen så blinkar den grönt. Då vet du vilken som är vilken.</p>'},
+  {pic:'<div class="pk">2</div><div class="pk g">3</div>',h:'Koppla in',b:'<ol><li>Gå till <b>Puckar</b> och tryck <b>Lägg till ny puck</b>.</li><li>Välj en puck i listan, t.ex. <b>$REACT-3-</b>, och tryck <b>Koppla</b>.</li><li>Upprepa för varje puck. Det behövs bara första gången.</li></ol><p>Nästa gång trycker du bara <b>Anslut alla igen</b>. Tryck på en puck i appen så blinkar den grönt, då vet du vilken som är vilken.</p>'},
   {pic:'<div class="pk s">3</div><div class="pk g">GO</div><div class="pk s">1</div>',h:'Träna',b:'<ol><li>Gå till <b>Träna</b> och välj en övning.</li><li>Välj antal ljus eller tid och tryck <b>Starta</b>.</li><li>Efter nedräkningen tänds puckarna. Släck en tänd puck genom att föra handen nära toppen på den.</li></ol><p>När passet är klart ser du träffar, snitt och bästa tid.</p>'},
   {pic:'<div class="pk g">✓</div>',h:'Manuellt och statistik',b:'<p><b>Manuellt</b> är för tränaren: tryck på en puck i appen så tänds den, och appen mäter hur snabbt spelaren släcker den.</p><p><b>Statistik</b> visar alla dina pass. Batterinivån för varje puck ser du under <b>Puckar</b>.</p><p>Du hittar den här guiden igen under frågetecknet.</p>'}];
 let tutI=0;
@@ -783,6 +827,8 @@ $('uSetClose').addEventListener('click',closeSheets);
 $('uResClose').addEventListener('click',closeSheets);
 $('uAgain').addEventListener('click',()=>{if(lastAct)runAct(lastAct.a,lastAct.val)});
 $('uAdd').addEventListener('click',addBle);
+$('uAll').addEventListener('click',()=>reconnectAll(false));
+if(!canRemember)$('uAll').hidden=true,$('uAdd').className='bigbtn';
 $('uToTrain').addEventListener('click',()=>setView('train'));
 $('uTiles').addEventListener('click',e=>{const b=e.target.closest('.ptile');if(!b||(run&&run.alive))return;const l=bleLamps.find(x=>x.id===+b.dataset.id);if(!l||l.lit!==null)return;arm(l,3);renderUPucks();setTimeout(()=>{off(l);renderUPucks()},1500)});
 $('uManStart').addEventListener('click',()=>{if(!lamps().length){setView('pucks');return}lastAct={a:{name:'Manuellt',drill:'manual',p:{tmo:3,pMin:0,pMax:0},step:'n'},val:0};$('drill').value='manual';$('color').value='rnd';showDrillFields();$('uRunName').textContent='Manuellt';start();if(run&&run.alive)run.label='Manuellt'});
@@ -794,6 +840,7 @@ placeArena();
 setView(bleLamps.length?'train':'pucks');
 let seen=false;try{seen=localStorage.getItem('reactionx-guide')==='1'}catch(e){}
 if(!seen&&!devOn)openTut();
+if(canRemember)reconnectAll(true);
 log('sys','Simulerat läge. Bytes som skulle skickas till riktiga lampor visas här.');
 }
 </script>
