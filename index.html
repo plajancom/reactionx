@@ -209,7 +209,7 @@ function off(l){const was=l.lit!==null;l.lit=null;renderPod(l);if(!was)return;se
 function onNotify(l,b){
   log('rx','← '+l.name+'  '+hex(b)+(l.kind==='sim'?'  (sim)':''));
   if(b[0]===0x03&&b.length>=4)return handleHit(l,b[2],b[3]);
-  if(b[0]===0x21&&b.length>=4){const v=(b[2]|b[3]<<8)/100;l.bat=(v>2.5&&v<4.5)?v.toFixed(2)+' V':'status '+hex(b.slice(1));renderPod(l);renderBleList()}
+  if(b[0]===0x21&&b.length>=4){l.bat=b[2]<=100?b[2]+' %':'status '+hex(b.slice(1));renderPod(l);renderBleList()}
 }
 
 // ---------- simulerade lampor ----------
