@@ -71,7 +71,11 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a0d00}
 .state.target{font:700 clamp(26px,4vw,36px)/1.05 "Barlow Condensed",sans-serif}
 .blelist{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
-.blelist li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;border-bottom:1px solid var(--line);padding:4px 0}
+.blelist li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;font-size:15px;border-bottom:1px solid var(--line);padding:8px 0}
+.batbar{grid-column:1/-1;height:10px;border-radius:5px;background:var(--bg);overflow:hidden}
+.batbar i{display:block;height:100%;border-radius:5px;background:#22c55e}
+.batbar.low i{background:#ef4444}.batbar.mid i{background:#eab308}
+.batinfo{grid-column:1/-1;font-size:13px;color:var(--muted)}
 .hexrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:8px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:18px 0}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
@@ -127,6 +131,9 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
           <button class="btn" id="addBle" style="width:100%">Lägg till lampa</button>
           <div id="bleWarn"></div>
           <ul class="blelist" id="bleList"></ul>
+          <label for="chargeMin">Laddtid från tomt till fullt (min)</label>
+          <input type="number" id="chargeMin" min="10" max="600" step="5" placeholder="Okänd, fyll i när du vet" style="margin-bottom:6px">
+          <p class="note">Användningstiden räknas ut från hur fort batteriet sjunker. Den blir säker först efter 10–15 minuter och sparas per puck till nästa gång.</p>
           <label for="hexLamp">Testkonsol: skicka hex till en lampa</label>
           <div class="hexrow">
             <select id="hexLamp" aria-label="Lampa"></select>
@@ -233,7 +240,7 @@ function off(l){const was=l.lit!==null;l.lit=null;renderPod(l);if(!was)return;se
 function onNotify(l,b){
   log('rx','← '+l.name+'  '+hex(b)+(l.kind==='sim'?'  (sim)':''));
   if(b[0]===0x03&&b.length>=4)return handleHit(l,b[2],b[3]);
-  if(b[0]===0x21&&b.length>=4){l.bat=b[2]<=100?b[2]+' %':'status '+hex(b.slice(1));renderPod(l);renderBleList()}
+  if(b[0]===0x21&&b.length>=4){if(b[2]<=100)batSample(l,b[2]);else l.bat='status '+hex(b.slice(1));renderPod(l);renderBleList()}
 }
 
 // ---------- simulerade lampor ----------
@@ -303,8 +310,33 @@ function renderAll(){
   renderChips();
   renderBleList();
 }
+// ---------- batteri ----------
+const DK='reactionx-forbrukning';
+function loadDrain(){try{return JSON.parse(localStorage.getItem(DK)||'{}')}catch(e){return{}}}
+function saveDrain(d){try{localStorage.setItem(DK,JSON.stringify(d))}catch(e){}}
+const med=a=>{const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)]};
+function batSample(l,p){
+  const t=Date.now();l.samples=(l.samples||[]).filter(x=>t-x.t<60*60000);l.samples.push({t,p});
+  l.pct=med(l.samples.slice(-7).map(x=>x.p));l.bat=l.pct+' %';
+  const first=l.samples.filter(x=>x.t-l.samples[0].t<90000).map(x=>x.p),last=l.samples.slice(-7).map(x=>x.p);
+  const mins=(t-l.samples[0].t)/60000,drop=med(first)-med(last);
+  if(mins>=8&&drop>=2){
+    l.rate=drop/mins;
+    const d=loadDrain(),old=d[l.num];d[l.num]=old?old*.7+l.rate*.3:l.rate;saveDrain(d);
+  }
+}
+function dur(min){if(!isFinite(min)||min<=0)return'–';const h=Math.floor(min/60),m=Math.round(min%60);return h?h+' h '+m+' min':m+' min'}
+function batInfo(l){
+  if(l.pct==null)return'Väntar på batterisvar…';
+  const learned=loadDrain()[l.num],rate=l.rate||learned,parts=[];
+  if(rate)parts.push('≈ '+dur(l.pct/rate)+' användning kvar'+(l.rate?'':' (från tidigare pass)'));
+  else parts.push('Användningstid: mäter, visas efter ca 10 min');
+  const cm=+$('chargeMin').value;
+  if(cm>0)parts.push('laddning till fullt ≈ '+dur((100-l.pct)/100*cm));
+  return parts.join(' · ');
+}
 function renderBleList(){
-  $('bleList').innerHTML=bleLamps.map(l=>'<li><span>'+esc(l.name)+(l.bat?' · '+esc(l.bat):'')+'</span><button class="btn" data-rm="'+l.id+'" style="min-height:36px">Koppla från</button></li>').join('')||'<li class="note">Inga lampor anslutna ännu.</li>';
+  $('bleList').innerHTML=bleLamps.map(l=>{const p=l.pct;const cls=p==null?'':p<20?' low':p<40?' mid':'';return '<li><span><b>'+esc(l.name)+'</b>'+(p!=null?' · '+p+' %':'')+'</span><button class="btn" data-rm="'+l.id+'" style="min-height:36px">Koppla från</button><span class="batbar'+cls+'"><i style="width:'+(p||0)+'%"></i></span><span class="batinfo">'+esc(batInfo(l))+'</span></li>'}).join('')||'<li class="note">Inga puckar anslutna ännu.</li>';
   $('hexLamp').innerHTML=bleLamps.map(l=>'<option value="'+l.id+'">'+esc(l.name)+'</option>').join('')||'<option value="">–</option>';
 }
 function fmt(ms){return ms==null?'–':ms>=1000?(ms/1000).toFixed(2)+' s':Math.round(ms)+' ms'}
@@ -478,6 +510,8 @@ $('pods').addEventListener('pointerdown',e=>{const b=e.target.closest('.pod');if
 $('pods').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest('.pod');if(!b)return;e.preventDefault();const l=lamps().find(x=>x.id===+b.dataset.id);if(l)podTap(l)});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;if(excluded.has(k))excluded.delete(k);else excluded.add(k);renderChips();renderAll()});
 $('drill').addEventListener('change',showDrillFields);
+try{const cm=localStorage.getItem('reactionx-laddtid');if(cm)$('chargeMin').value=cm}catch(e){}
+$('chargeMin').addEventListener('input',e=>{try{localStorage.setItem('reactionx-laddtid',e.target.value)}catch(x){}renderBleList()});
 $('addBle').addEventListener('click',addBle);
 $('bleList').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b)removeBle(+b.dataset.rm)});
 $('hexSend').addEventListener('click',hexSend);
