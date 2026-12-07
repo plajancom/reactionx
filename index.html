@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReactionX Träning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday sport tool, quick and physical
+   IDEA a dark training hall floor with glowing reaction pods
+   PICTURE the arena: pods drawn as real lamps that light in their colour, big countdown and last time
+   COLOUR graphite arena, pod colours red/yellow/blue/green, orange accent for start
+   TYPE Barlow Condensed for numbers and titles + Inter
+   LAYOUT laptop: arena left, settings right, stats band below; phone: title, arena, settings, stats */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0d0f12);--ink:light-dark(#121418,#eceef2);--muted:light-dark(#5a606b,#9aa1ad);--panel:light-dark(#ffffff,#171a1f);--line:light-dark(#dde0e6,#2a2f37);--acc:#ff7a1a;--arena:#121417}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:-.01em}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0}
+h2{font-size:24px;margin:0 0 10px;font-weight:600}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(16px,3vw) 40px}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;margin-bottom:16px}
+.top p{margin:0;color:var(--muted);max-width:60ch}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:stretch}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.arena{display:flex;flex-direction:column;position:relative;background:radial-gradient(120% 90% at 50% 0%,#20242b,var(--arena) 70%);border-radius:18px;padding:22px;min-height:380px;color:#eceef2;overflow:hidden}
+.arena::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 79px,rgba(255,255,255,.035) 79px 80px);pointer-events:none}
+.hud{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:14px}
+.hud .big{font-size:clamp(44px,8vw,72px);line-height:.9;font-weight:700}
+.hud .lbl{font-size:13px;color:#9aa1ad}
+.state{font-size:14px;color:#c9ced6;text-align:right}
+.pods{position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:52px 18px;justify-items:center;align-content:center;flex:1;padding:16px 0 36px}
+.pod{width:min(120px,100%);aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;position:relative;background:radial-gradient(circle at 50% 40%,#2c3139,#1a1d22 70%);box-shadow:inset 0 -6px 0 #0b0c0e,inset 0 2px 0 rgba(255,255,255,.08),0 8px 0 #08090b,0 14px 18px rgba(0,0,0,.45);transition:transform .08s}
+.pod::before{content:"";position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle at 50% 45%,#30353e,#22262c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.05)}
+.pod.lit::before{background:radial-gradient(circle at 50% 40%,#fff 0,var(--c) 38%,color-mix(in srgb,var(--c) 70%,#000) 100%);box-shadow:0 0 28px 6px var(--c),0 0 70px 10px color-mix(in srgb,var(--c) 45%,transparent)}
+.pod:active{transform:translateY(3px)}
+.pod:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
+.pod .n{position:absolute;left:0;right:0;bottom:-28px;font:600 15px "Barlow Condensed",sans-serif;color:#c9ced6}
+.pod .bat{position:absolute;left:0;right:0;top:-22px;font-size:12px;color:#8d949f}
+.pod.hit::before{animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(1.15)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.pod.hit::before{animation:none}.pod{transition:none}}
+.empty{position:relative;z-index:1;text-align:center;color:#9aa1ad;padding:60px 10px}
+.count{position:absolute;inset:0;z-index:3;display:none;place-items:center;background:rgba(10,11,13,.72);font:700 clamp(90px,18vw,160px)/1 "Barlow Condensed",sans-serif;color:#fff}
+.count.on{display:grid}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.side{display:grid;gap:14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:10px;padding:4px;gap:4px;margin-bottom:12px}
+.tabs button{border:0;background:transparent;color:var(--ink);font:600 15px Inter,sans-serif;min-height:40px;border-radius:8px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.row>div{display:flex;flex-direction:column}
+select,input[type=number],input[type=text]{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.check{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px;margin:6px 0;min-height:32px}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.btn{font:600 16px Inter,sans-serif;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 16px;cursor:pointer}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#1a0d00;font-size:18px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 70%,transparent);outline-offset:2px}
+.actions{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:12px}
+.note{font-size:14px;color:var(--muted);margin:8px 0 0}
+.warn{font-size:14px;background:color-mix(in srgb,var(--acc) 14%,var(--panel));border-radius:8px;padding:10px 12px;margin:8px 0 0}
+.blelist{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.blelist li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;border-bottom:1px solid var(--line);padding:4px 0}
+.hexrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:18px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat .num{font-size:40px;line-height:1;font-weight:700;white-space:nowrap}
+.stat span{font-size:14px;color:var(--muted)}
+.lower{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:960px){.lower{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--acc)}
+.bar b{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.log{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;height:240px;overflow:auto;background:var(--bg);border-radius:8px;padding:8px 10px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.log .tx{color:light-dark(#b34d00,#ffa463)}.log .rx{color:light-dark(#0b6b3a,#6ee3a2)}.log .sys{color:var(--muted)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.ref{font-size:14px;color:var(--muted)}
+.ref code{font-size:13px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>ReactionX Träning</h1>
+    <p>Kör övningar med simulerade lampor nu, eller koppla in riktiga lampor via Bluetooth. Bluetooth-delen bygger på Metis-protokollet och är ännu inte testad på ReactionX-lampor.</p>
+  </div>
+
+  <div class="main">
+    <section class="arena" aria-label="Lampor">
+      <div class="hud">
+        <div><div class="big num" id="last">–</div><div class="lbl">senaste reaktionstid</div></div>
+        <div class="state" id="state">Redo</div>
+      </div>
+      <div class="pods" id="pods"></div>
+      <div class="empty" id="empty" hidden>Inga lampor anslutna. Tryck på <b>Lägg till lampa</b> till höger.</div>
+      <div class="count" id="count" aria-live="assertive"></div>
+    </section>
+
+    <div class="side">
+      <div class="panel">
+        <div class="tabs" role="group" aria-label="Läge">
+          <button id="tabSim" aria-pressed="true">Simulerat</button>
+          <button id="tabBle" aria-pressed="false">Bluetooth</button>
+        </div>
+        <div id="simBox">
+          <label for="simN">Antal lampor: <b id="simNv">6</b></label>
+          <input type="range" id="simN" min="1" max="8" value="6">
+          <label class="check"><input type="checkbox" id="bot"> Autoträff (en låtsasspelare slår på lamporna)</label>
+          <p class="note">Klicka eller tryck på en tänd lampa för att träffa den.</p>
+        </div>
+        <div id="bleBox" hidden>
+          <button class="btn" id="addBle" style="width:100%">Lägg till lampa</button>
+          <div id="bleWarn"></div>
+          <ul class="blelist" id="bleList"></ul>
+          <label for="hexLamp">Testkonsol: skicka hex till en lampa</label>
+          <div class="hexrow">
+            <select id="hexLamp" aria-label="Lampa"></select>
+            <input type="text" id="hex" value="20" aria-label="Hex-bytes" autocomplete="off" spellcheck="false">
+            <button class="btn" id="hexSend">Skicka</button>
+          </div>
+          <p class="note">Snabbval: <code>20</code> status, <code>02 01</code> röd, <code>02 07</code> grön, <code>04 05</code> sedan <code>05</code> släck.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Övning</h2>
+        <div class="row">
+          <div><label for="drill">Typ</label>
+            <select id="drill">
+              <option value="random">Slumpmässig</option>
+              <option value="seq">Sekvens</option>
+              <option value="all">Alla samtidigt</option>
+              <option value="nogo">Grön/röd (slå bara grön)</option>
+            </select></div>
+          <div><label for="nLights">Antal ljus</label><input type="number" id="nLights" min="3" max="200" value="20"></div>
+          <div><label for="color">Färg</label>
+            <select id="color"><option value="rnd">Slumpad</option><option value="0">Röd</option><option value="1">Gul</option><option value="2">Blå</option><option value="3">Grön</option></select></div>
+          <div><label for="mode">Sensor</label>
+            <select id="mode"><option value="0">Nära</option><option value="1">Långt</option><option value="2">Vibration låg</option><option value="3">Vibration hög</option></select></div>
+          <div><label for="tmo">Max tid per ljus (s)</label><input type="number" id="tmo" min="0.5" max="10" step="0.5" value="2"></div>
+          <div><label for="pause">Paus mellan (ms)</label><input type="number" id="pause" min="0" max="5000" step="100" value="700"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="sound" checked> Ljud vid träff</label>
+        <label class="check"><input type="checkbox" id="flash"> Blinka vid träff</label>
+        <div class="actions">
+          <button class="btn go" id="start">Starta</button>
+          <button class="btn" id="stop" disabled>Stoppa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats" aria-live="polite">
+    <div class="stat"><div class="num" id="sHits">0</div><span>träffar</span></div>
+    <div class="stat"><div class="num" id="sAvg">–</div><span>snitt</span></div>
+    <div class="stat"><div class="num" id="sBest">–</div><span>bästa</span></div>
+    <div class="stat"><div class="num" id="sMiss">0</div><span>missar</span></div>
+    <div class="stat"><div class="num" id="sWrong">0</div><span>fel lampa (röd)</span></div>
+  </div>
+
+  <div class="lower">
+    <div class="panel"><h2>Snitt per lampa</h2><div class="bars" id="bars"><p class="note">Visas när du har träffar.</p></div></div>
+    <div class="panel"><h2>Historik</h2><div class="scroll"><table><thead><tr><th>Datum</th><th>Övning</th><th class="r">Snitt</th><th class="r">Bästa</th><th class="r">Miss</th></tr></thead><tbody id="hist"></tbody></table></div><p class="note" id="histNote">Sparas bara i den här webbläsaren.</p></div>
+    <div class="panel"><h2>Bluetooth-logg</h2><pre class="log" id="log"></pre><p class="note">Visar exakt vilka bytes som skickas och tas emot, även i simulerat läge.</p></div>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <h2>Protokoll som appen använder (hypotes)</h2>
+    <p class="ref">Tjänst <code>6e400001-b5a3-f393-e0a9-e50e24dcca9e</code>, skriv till <code>…0002</code>, notiser från <code>…0003</code>. Heartbeat <code>20</code> var 3:e sekund. Tänd: <code>02 CC</code> där CC = bit 0 alltid 1, bit 1–2 färg (röd, gul, blå, grön), bit 3 startpip, bit 4 tyst, bit 5 blink, bit 6–7 sensorläge. Träff: <code>03 00 TT FF</code>, TT = tid i hundradelar. Släck: <code>04 05</code> och <code>05</code>. Källa: <a href="https://github.com/cromagn/metis-reaction-protocol">metis-reaction-protocol</a>.</p>
+  </div>
+</div>
+
+<script>
+{
+const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const COLORS=[{n:'Röd',c:'#ff3b3b'},{n:'Gul',c:'#ffd21f'},{n:'Blå',c:'#2f8cff'},{n:'Grön',c:'#22d36b'}];
+const DRILLS={random:'Slumpmässig',seq:'Sekvens',all:'Alla samtidigt',nogo:'Grön/röd'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join(' ');
+const now=()=>performance.now();
+let mode='sim',simLamps=[],bleLamps=[],nextBleId=1;
+const lamps=()=>mode==='sim'?simLamps:bleLamps;
+
+// ---------- logg ----------
+const logEl=$('log');
+function log(cls,txt){const t=new Date().toLocaleTimeString('sv-SE');const d=document.createElement('div');d.className=cls;d.textContent=t+'  '+txt;logEl.appendChild(d);while(logEl.childNodes.length>300)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight}
+
+// ---------- protokoll ----------
+function cfgByte(color){let b=1;b|=(+$('mode').value)<<6;if($('flash').checked)b|=0x20;if(!$('sound').checked)b|=0x10;b|=(color&3)<<1;return b}
+function send(l,bytes){
+  log('tx','→ '+l.name+'  '+hex(bytes)+(l.kind==='sim'?'  (sim)':''));
+  if(l.kind!=='ble'||!l.rx)return;
+  const data=new Uint8Array(bytes);
+  l.q=(l.q||Promise.resolve()).then(()=>l.rx.writeValueWithoutResponse?l.rx.writeValueWithoutResponse(data):l.rx.writeValue(data)).catch(e=>log('sys','! skrivfel '+l.name+': '+e.message));
+}
+function arm(l,color){l.lit=color;l.armedAt=now();send(l,[0x02,cfgByte(color)]);renderPod(l);if(l.kind==='sim')maybeBot(l)}
+function off(l){const was=l.lit!==null;l.lit=null;renderPod(l);if(!was)return;send(l,[0x04,0x05]);setTimeout(()=>send(l,[0x05]),50)}
+function onNotify(l,b){
+  log('rx','← '+l.name+'  '+hex(b)+(l.kind==='sim'?'  (sim)':''));
+  if(b[0]===0x03&&b.length>=4)return handleHit(l,b[2],b[3]);
+  if(b[0]===0x21&&b.length>=4){const v=(b[2]|b[3]<<8)/100;l.bat=(v>2.5&&v<4.5)?v.toFixed(2)+' V':'status '+hex(b.slice(1));renderPod(l);renderBleList()}
+}
+
+// ---------- simulerade lampor ----------
+function makeSim(n){simLamps=Array.from({length:n},(_,i)=>({id:i+1,name:'Lampa '+(i+1),kind:'sim',lit:null,armedAt:0,bat:''}))}
+function simHit(l){if(l.lit===null)return;const tt=Math.min(255,Math.round((now()-l.armedAt)/10));onNotify(l,[3,0,tt,40+Math.floor(Math.random()*180)])}
+function maybeBot(l){
+  if(!$('bot').checked)return;
+  const red=run&&run.drill==='nogo'&&l.lit===0;
+  if(red&&Math.random()>.2)return;
+  const armed=l.armedAt,delay=260+Math.random()*560;
+  setTimeout(()=>{if(l.lit!==null&&l.armedAt===armed)simHit(l)},delay);
+}
+
+// ---------- Bluetooth ----------
+const bleOk=!!(navigator.bluetooth&&navigator.bluetooth.requestDevice);
+function bleWarn(msg){$('bleWarn').innerHTML=msg?'<p class="warn">'+msg+'</p>':''}
+async function addBle(){
+  if(!bleOk){bleWarn('Bluetooth är inte tillgängligt här. Öppna den fristående filen i Chrome på Android eller datorn (Web Bluetooth fungerar inte i Safari på iPhone eller i inbäddade vyer).');return}
+  try{
+    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:'$'}],optionalServices:[NUS]});
+    const l={id:nextBleId++,name:'L'+(bleLamps.length+1)+' '+(dev.name||'okänd'),kind:'ble',lit:null,armedAt:0,bat:'',dev};
+    log('sys','… ansluter till '+(dev.name||dev.id));
+    const srv=await dev.gatt.connect();
+    const svc=await srv.getPrimaryService(NUS);
+    l.rx=await svc.getCharacteristic(RX);
+    l.tx=await svc.getCharacteristic(TX);
+    l.tx.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;onNotify(l,Array.from(new Uint8Array(v.buffer,v.byteOffset,v.byteLength)))});
+    await l.tx.startNotifications();
+    dev.addEventListener('gattserverdisconnected',()=>{log('sys','× '+l.name+' frånkopplad');clearInterval(l.hb);bleLamps=bleLamps.filter(x=>x!==l);renderAll()});
+    l.hb=setInterval(()=>send(l,[0x20]),3000);
+    bleLamps.push(l);bleWarn('');
+    log('sys','✓ '+l.name+' ansluten');
+    send(l,[0x20]);renderAll();
+  }catch(e){
+    if(e.name==='NotFoundError')log('sys','Ingen lampa vald');
+    else if(e.name==='SecurityError'||/permission|policy|allowed/i.test(e.message))bleWarn('Den här vyn får inte använda Bluetooth. Öppna den fristående filen direkt i Chrome i stället.');
+    else{log('sys','! '+e.message);bleWarn('Kunde inte ansluta: '+esc(e.message)+'. Om lampan inte syns: kontrollera att den är i Bluetooth-läge och att ReactionX-appen är stängd.')}
+  }
+}
+function removeBle(id){const l=bleLamps.find(x=>x.id===id);if(!l)return;clearInterval(l.hb);try{l.dev.gatt.disconnect()}catch(e){}bleLamps=bleLamps.filter(x=>x!==l);renderAll()}
+function hexSend(){
+  const l=bleLamps.find(x=>x.id===+$('hexLamp').value);
+  const bytes=$('hex').value.trim().split(/[\s,]+/).filter(Boolean).map(h=>parseInt(h.replace(/^0x/i,''),16));
+  if(!l){log('sys','Ingen ansluten lampa');return}
+  if(!bytes.length||bytes.some(x=>isNaN(x)||x<0||x>255)){log('sys','Ogiltig hex, skriv t.ex. 02 07');return}
+  send(l,bytes);
+}
+
+// ---------- rendering ----------
+function renderPod(l){
+  const el=document.querySelector('.pod[data-id="'+l.id+'"]');if(!el)return;
+  el.classList.toggle('lit',l.lit!==null);
+  if(l.lit!==null)el.style.setProperty('--c',COLORS[l.lit].c);
+  el.setAttribute('aria-label',l.name+(l.lit!==null?', tänd '+COLORS[l.lit].n:', släckt'));
+  el.querySelector('.bat').textContent=l.bat||'';
+}
+function renderAll(){
+  const ls=lamps();
+  $('pods').innerHTML=ls.map(l=>'<button class="pod" data-id="'+l.id+'"><span class="bat"></span><span class="n">'+esc(l.name.length>14?l.name.slice(0,14)+'…':l.name)+'</span></button>').join('');
+  let cols=ls.length<=4?ls.length:Math.ceil(ls.length/2);if(innerWidth<600)cols=Math.min(cols,3);
+  $('pods').style.gridTemplateColumns=ls.length?'repeat('+cols+',minmax(0,1fr))':'';
+  ls.forEach(renderPod);
+  $('empty').hidden=ls.length>0;
+  renderBleList();
+}
+function renderBleList(){
+  $('bleList').innerHTML=bleLamps.map(l=>'<li><span>'+esc(l.name)+(l.bat?' · '+esc(l.bat):'')+'</span><button class="btn" data-rm="'+l.id+'" style="min-height:36px">Koppla från</button></li>').join('')||'<li class="note">Inga lampor anslutna ännu.</li>';
+  $('hexLamp').innerHTML=bleLamps.map(l=>'<option value="'+l.id+'">'+esc(l.name)+'</option>').join('')||'<option value="">–</option>';
+}
+function fmt(ms){return ms==null?'–':ms>=1000?(ms/1000).toFixed(2)+' s':Math.round(ms)+' ms'}
+function renderStats(){
+  const r=run?run.results:[];
+  const ms=r.map(x=>x.ms);
+  $('sHits').textContent=r.length;
+  $('sAvg').textContent=ms.length?fmt(ms.reduce((a,b)=>a+b,0)/ms.length):'–';
+  $('sBest').textContent=ms.length?fmt(Math.min(...ms)):'–';
+  $('sMiss').textContent=run?run.miss:0;
+  $('sWrong').textContent=run?run.wrong:0;
+  const per={};r.forEach(x=>{(per[x.name]=per[x.name]||[]).push(x.ms)});
+  const rows=Object.entries(per).map(([n,a])=>[n,a.reduce((s,v)=>s+v,0)/a.length]);
+  const max=Math.max(1,...rows.map(x=>x[1]));
+  $('bars').innerHTML=rows.length?rows.map(([n,v])=>'<div class="bar"><span>'+esc(n.length>9?n.slice(0,9)+'…':n)+'</span><i style="width:'+(v/max*100).toFixed(1)+'%"></i><b>'+fmt(v)+'</b></div>').join(''):'<p class="note">Visas när du har träffar.</p>';
+}
+
+// ---------- historik ----------
+const HK='reactionx-historik';
+function loadHist(){try{return JSON.parse(localStorage.getItem(HK)||'[]')}catch(e){return[]}}
+function saveHist(h){try{localStorage.setItem(HK,JSON.stringify(h.slice(0,30)))}catch(e){$('histNote').textContent='Historiken kunde inte sparas i den här vyn.'}}
+function renderHist(){
+  const h=loadHist();
+  $('hist').innerHTML=h.length?h.slice(0,10).map(s=>'<tr><td>'+esc(s.date)+'</td><td>'+esc(s.drill)+'</td><td class="r">'+esc(fmt(s.avg))+'</td><td class="r">'+esc(fmt(s.best))+'</td><td class="r">'+esc(s.miss)+'</td></tr>').join(''):'<tr><td colspan="5" class="note">Inga pass ännu.</td></tr>';
+}
+
+// ---------- övningsmotor ----------
+let run=null;
+function later(f,ms){const r=run;const id=setTimeout(()=>{if(run===r&&r.alive)f()},ms);r.timers.push(id);return id}
+function pickColor(){const v=$('color').value;return v==='rnd'?Math.floor(Math.random()*4):+v}
+function pauseMs(){const p=Math.max(0,+$('pause').value||0);return p*(.6+Math.random()*.8)}
+function setState(s){$('state').textContent=s}
+
+function start(){
+  const ls=lamps();
+  if(!ls.length){setState('Inga lampor');return}
+  stop(true);
+  run={alive:true,drill:$('drill').value,n:Math.max(3,+$('nLights').value||20),tmo:Math.max(.5,+$('tmo').value||2)*1000,results:[],miss:0,wrong:0,shown:0,timers:[],seq:0,prev:null};
+  ls.forEach(off);
+  $('start').disabled=true;$('stop').disabled=false;$('last').textContent='–';
+  renderStats();
+  let c=3;const cel=$('count');cel.classList.add('on');cel.textContent=c;setState('Gör dig redo');
+  const tick=()=>{c--;if(c>0){cel.textContent=c;later(tick,800)}else{cel.classList.remove('on');setState(DRILLS[run.drill]);next()}};
+  later(tick,800);
+}
+function done(){return run.shown>=run.n}
+function next(){
+  if(!run||!run.alive)return;
+  if(done())return finish();
+  const ls=lamps();if(!ls.length)return stop();
+  if(run.drill==='all'){
+    run.round=new Set(ls.map(l=>l.id));
+    ls.forEach(l=>arm(l,pickColor()));run.shown+=ls.length;
+    run.to=later(()=>{ls.forEach(l=>{if(l.lit!==null){run.miss++;off(l)}});renderStats();later(next,pauseMs())},run.tmo*1.5);
+    return;
+  }
+  let l;
+  if(run.drill==='seq'){l=ls[run.seq%ls.length];run.seq++}
+  else{const pool=ls.length>1?ls.filter(x=>x!==run.prev):ls;l=pool[Math.floor(Math.random()*pool.length)]}
+  run.prev=l;run.shown++;
+  let color=pickColor();
+  if(run.drill==='nogo')color=Math.random()<.7?3:0;
+  arm(l,color);
+  run.to=later(()=>{
+    if(l.lit===null)return;
+    if(!(run.drill==='nogo'&&l.lit===0)){run.miss++;setState('Miss')}else setState('Bra, du lät bli');
+    off(l);renderStats();later(next,pauseMs());
+  },run.tmo);
+}
+function handleHit(l,tt,force){
+  if(l.lit===null)return;
+  const host=now()-l.armedAt;
+  const ms=(tt>0&&host<2500)?tt*10:Math.round(host);
+  const color=l.lit;off(l);
+  const el=document.querySelector('.pod[data-id="'+l.id+'"]');if(el){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
+  if(!run||!run.alive){$('last').textContent=fmt(ms);return}
+  if(run.drill==='nogo'&&color===0){run.wrong++;setState('Fel, den var röd');clearTimeout(run.to);renderStats();later(next,pauseMs());return}
+  run.results.push({name:l.name,ms,force});
+  $('last').textContent=fmt(ms);
+  renderStats();
+  if(run.drill==='all'){run.round.delete(l.id);if(lamps().every(x=>x.lit===null)){clearTimeout(run.to);later(next,pauseMs())}return}
+  clearTimeout(run.to);later(next,pauseMs());
+}
+function finish(){
+  const r=run;r.alive=false;r.timers.forEach(clearTimeout);
+  lamps().forEach(off);
+  const ms=r.results.map(x=>x.ms);
+  const avg=ms.length?ms.reduce((a,b)=>a+b,0)/ms.length:null;
+  setState('Klart: '+r.results.length+' träffar, snitt '+fmt(avg));
+  const d=new Date();
+  const h=loadHist();h.unshift({date:d.toLocaleDateString('sv-SE')+' '+d.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}),drill:DRILLS[r.drill]+(mode==='sim'?' (sim)':''),avg,best:ms.length?Math.min(...ms):null,miss:r.miss+r.wrong});saveHist(h);renderHist();
+  $('start').disabled=false;$('stop').disabled=true;
+}
+function stop(silent){
+  if(run){run.alive=false;run.timers.forEach(clearTimeout)}
+  $('count').classList.remove('on');
+  lamps().forEach(off);
+  $('start').disabled=false;$('stop').disabled=true;
+  if(!silent)setState('Stoppad');
+}
+
+// ---------- händelser ----------
+function setMode(m){
+  stop(true);mode=m;
+  $('tabSim').setAttribute('aria-pressed',m==='sim');$('tabBle').setAttribute('aria-pressed',m==='ble');
+  $('simBox').hidden=m!=='sim';$('bleBox').hidden=m!=='ble';
+  if(m==='ble'&&!bleOk)bleWarn('Den här webbläsaren eller vyn har inte Web Bluetooth. Öppna den fristående filen i Chrome på Android eller datorn.');
+  renderAll();setState('Redo');
+}
+$('tabSim').addEventListener('click',()=>setMode('sim'));
+$('tabBle').addEventListener('click',()=>setMode('ble'));
+addEventListener('resize',()=>{if(!run||!run.alive)renderAll()});
+$('simN').addEventListener('input',e=>{$('simNv').textContent=e.target.value;stop(true);makeSim(+e.target.value);renderAll()});
+$('pods').addEventListener('pointerdown',e=>{const b=e.target.closest('.pod');if(!b)return;const l=lamps().find(x=>x.id===+b.dataset.id);if(l&&l.kind==='sim')simHit(l)});
+$('pods').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest('.pod');if(!b)return;e.preventDefault();const l=lamps().find(x=>x.id===+b.dataset.id);if(l&&l.kind==='sim')simHit(l)});
+$('addBle').addEventListener('click',addBle);
+$('bleList').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b)removeBle(+b.dataset.rm)});
+$('hexSend').addEventListener('click',hexSend);
+$('hex').addEventListener('keydown',e=>{if(e.key==='Enter')hexSend()});
+$('start').addEventListener('click',start);
+$('stop').addEventListener('click',()=>stop());
+
+makeSim(6);renderAll();renderStats();renderHist();
+log('sys','Simulerat läge. Bytes som skulle skickas till riktiga lampor visas här.');
+}
+</script>
+</body>
+</html>
