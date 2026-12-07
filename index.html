@@ -394,7 +394,7 @@ function off(l){const was=l.lit!==null;l.lit=null;renderPod(l);if(!was)return;se
 function onNotify(l,b){
   log('rx','← '+l.name+'  '+hex(b)+(l.kind==='sim'?'  (sim)':''));
   if(b[0]===0x03&&b.length>=4)return handleHit(l,b[2],b[3]);
-  if(b[0]===0x21&&b.length>=4){if(b[2]<=100)batSample(l,b[2]);else l.bat='status '+hex(b.slice(1));renderPod(l);renderBleList()}
+  if(b[0]===0x21&&b.length>=4){if(b[2]<=120)batSample(l,Math.min(100,b[2]));else l.bat='status '+hex(b.slice(1));renderPod(l);renderBleList()}
 }
 
 // ---------- simulerade lampor ----------
