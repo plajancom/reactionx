@@ -252,9 +252,9 @@ async function addBle(){
 function removeBle(id){const l=bleLamps.find(x=>x.id===id);if(!l)return;clearInterval(l.hb);try{l.dev.gatt.disconnect()}catch(e){}bleLamps=bleLamps.filter(x=>x!==l);renderAll()}
 function hexSend(){
   const l=bleLamps.find(x=>x.id===+$('hexLamp').value);
-  const bytes=$('hex').value.trim().split(/[\s,]+/).filter(Boolean).map(h=>parseInt(h.replace(/^0x/i,''),16));
+  const raw=$('hex').value.replace(/0x/gi,'').replace(/[^0-9a-f]/gi,'');const bytes=raw.length&&raw.length%2===0?raw.match(/../g).map(h=>parseInt(h,16)):[NaN];
   if(!l){log('sys','Ingen ansluten lampa');return}
-  if(!bytes.length||bytes.some(x=>isNaN(x)||x<0||x>255)){log('sys','Ogiltig hex, skriv t.ex. 02 07');return}
+  if(!bytes.length||bytes.some(x=>isNaN(x)||x<0||x>255)){log('sys','Ogiltig hex: skriv jämnt antal tecken, t.ex. 0207 eller 02 07');return}
   send(l,bytes);
 }
 
