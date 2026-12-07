@@ -152,14 +152,14 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
         <label for="drill">Läge</label>
         <select id="drill">
           <optgroup label="En puck i taget">
-            <option value="random">Slumpmässig</option>
-            <option value="random2">Slumpmässig, samma kan komma igen</option>
+            <option value="random" data-user>Slumpmässig</option>
+            <option value="random2" data-user>Slumpmässig, samma kan komma igen</option>
             <option value="seq">Sekvens i nummerordning</option>
             <option value="custom">Egen ordning</option>
             <option value="timed">Tidsjakt</option>
           </optgroup>
           <optgroup label="Flera puckar">
-            <option value="multi">Flera samtidigt</option>
+            <option value="multi" data-user>Flera samtidigt</option>
             <option value="all">Alla samtidigt</option>
           </optgroup>
           <optgroup label="Beslut">
@@ -167,7 +167,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
             <option value="target">Hitta färgen</option>
           </optgroup>
           <optgroup label="Tränare">
-            <option value="manual">Manuellt (tryck på puck för att tända)</option>
+            <option value="manual" data-user>Manuellt (tryck på puck för att tända)</option>
           </optgroup>
         </select>
         <p class="note" id="drillInfo"></p>
@@ -176,17 +176,17 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
           <div data-show="timed"><label for="tTime">Speltid (s)</label><input type="number" id="tTime" min="5" max="600" step="5" value="30"></div>
           <div data-show="multi"><label for="kMulti">Antal samtidigt</label><input type="number" id="kMulti" min="2" max="8" value="2"></div>
           <div data-show="custom" style="grid-column:1/-1"><label for="order">Ordning (puckarnas nummer)</label><input type="text" id="order" value="1, 3, 2, 4" autocomplete="off"></div>
-          <div data-show="random random2 seq custom timed multi all manual"><label for="color">Färg</label>
+          <div class="dev-only" data-show="random random2 seq custom timed multi all manual"><label for="color">Färg</label>
             <select id="color"><option value="rnd">Slumpad</option><option value="0">Röd</option><option value="1">Gul</option><option value="2">Blå</option><option value="3">Grön</option></select></div>
-          <div><label for="mode">Sensor</label>
+          <div class="dev-only"><label for="mode">Sensor</label>
             <select id="mode"><option value="0">Nära</option><option value="1">Långt</option><option value="2">Vibration låg</option><option value="3">Vibration hög</option></select></div>
           <div data-show="random random2 seq custom timed multi all nogo target"><label for="tmo">Max tid per ljus (s)</label><input type="number" id="tmo" min="0.5" max="10" step="0.5" value="3"></div>
           <div data-show="random random2 seq custom timed multi all nogo target"><label for="pMin">Paus, min–max (ms)</label><div style="display:flex;gap:6px"><input type="number" id="pMin" min="0" max="10000" step="100" value="500" aria-label="Minsta paus"><input type="number" id="pMax" min="0" max="10000" step="100" value="1500" aria-label="Längsta paus"></div></div>
         </div>
         <label style="margin-top:10px">Puckar som är med</label>
         <div class="chips" id="chips"></div>
-        <label class="check"><input type="checkbox" id="sound" checked> Ljud vid träff</label>
-        <label class="check"><input type="checkbox" id="flash"> Blinka vid träff</label>
+        <label class="check dev-only"><input type="checkbox" id="sound" checked> Ljud vid träff</label>
+        <label class="check dev-only"><input type="checkbox" id="flash"> Blinka vid träff</label>
         <div class="actions">
           <button class="btn go" id="start">Starta</button>
           <button class="btn" id="stop" disabled>Stoppa</button>
@@ -524,10 +524,19 @@ $('stop').addEventListener('click',()=>stop());
 
 // Testläge: tryck 10 gånger på rubriken inom 4 sekunder
 let taps=[];
-function setDev(on){document.body.classList.toggle('dev',on);try{localStorage.setItem('reactionx-test',on?'1':'0')}catch(e){}if(!on&&mode!=='ble')setMode('ble')}
+const drillHTML=$('drill').innerHTML;
+function buildDrills(on){
+  const cur=$('drill').value,sel=$('drill');
+  if(on)sel.innerHTML=drillHTML;
+  else{const t=document.createElement('select');t.innerHTML=drillHTML;sel.innerHTML=[...t.querySelectorAll('option[data-user]')].map(o=>o.outerHTML).join('')}
+  sel.value=[...sel.options].some(o=>o.value===cur)?cur:'random';
+  if(!on)$('color').value='rnd';
+  showDrillFields();
+}
+function setDev(on){document.body.classList.toggle('dev',on);buildDrills(on);try{localStorage.setItem('reactionx-test',on?'1':'0')}catch(e){}if(!on&&mode!=='ble')setMode('ble')}
 $('title').addEventListener('click',()=>{const t=Date.now();taps=taps.filter(x=>t-x<4000);taps.push(t);if(taps.length>=10){taps=[];const on=!document.body.classList.contains('dev');setDev(on);setState(on?'Testläge på':'Testläge av')}});
 let devOn=false;try{devOn=localStorage.getItem('reactionx-test')==='1'}catch(e){}
-document.body.classList.toggle('dev',devOn);
+document.body.classList.toggle('dev',devOn);buildDrills(devOn);
 makeSim(6);showDrillFields();renderAll();renderStats();renderHist();
 if(!devOn)setMode('ble');
 log('sys','Simulerat läge. Bytes som skulle skickas till riktiga lampor visas här.');
