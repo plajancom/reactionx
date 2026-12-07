@@ -687,7 +687,9 @@ function buildDrills(on){
   showDrillFields();
 }
 function setDev(on){document.body.classList.toggle('dev',on);buildDrills(on);if(typeof placeArena==='function')placeArena();try{localStorage.setItem('reactionx-test',on?'1':'0')}catch(e){}if(!on&&mode!=='ble')setMode('ble')}
-$('title').addEventListener('click',()=>{const t=Date.now();taps=taps.filter(x=>t-x<4000);taps.push(t);if(taps.length>=10){taps=[];const on=!document.body.classList.contains('dev');setDev(on);setState(on?'Testläge på':'Testläge av')}});
+const devTap=()=>{const t=Date.now();taps=taps.filter(x=>t-x<4000);taps.push(t);if(taps.length>=10){taps=[];const on=!document.body.classList.contains('dev');setDev(on);setState(on?'Testläge på':'Testläge av')}};
+$('title').addEventListener('click',devTap);
+document.querySelectorAll('.screen h2').forEach(h=>h.addEventListener('click',devTap));
 let devOn=false;try{devOn=localStorage.getItem('reactionx-test')==='1'}catch(e){}
 document.body.classList.toggle('dev',devOn);buildDrills(devOn);
 // ---------- användarläge ----------
