@@ -699,7 +699,7 @@ function setMode(m){
   stop(true);mode=m;
   $('tabSim').setAttribute('aria-pressed',m==='sim');$('tabBle').setAttribute('aria-pressed',m==='ble');
   $('simBox').hidden=m!=='sim';$('bleBox').hidden=m!=='ble';
-  if(m==='ble'&&!bleOk)bleWarn('Den här webbläsaren eller vyn har inte Web Bluetooth. Öppna den fristående filen i Chrome på Android eller datorn.');
+  if(m==='ble'&&!bleOk)bleWarn(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'På iPhone och iPad kan Safari och Chrome inte använda Bluetooth från en webbsida. Installera den gratis webbläsaren <b>Bluefy</b> från App Store och öppna appen där.':'Den här webbläsaren har inte Web Bluetooth. Öppna appen i Chrome på Android eller datorn.');
   renderAll();setState('Redo');
 }
 $('tabSim').addEventListener('click',()=>setMode('sim'));
