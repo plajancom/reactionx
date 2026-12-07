@@ -699,7 +699,7 @@ function setMode(m){
   stop(true);mode=m;
   $('tabSim').setAttribute('aria-pressed',m==='sim');$('tabBle').setAttribute('aria-pressed',m==='ble');
   $('simBox').hidden=m!=='sim';$('bleBox').hidden=m!=='ble';
-  if(m==='ble'&&!bleOk)bleWarn(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'På iPhone och iPad kan Safari och Chrome inte använda Bluetooth från en webbsida. Installera den gratis webbläsaren <b>Bluefy</b> från App Store och öppna appen där.':'Den här webbläsaren har inte Web Bluetooth. Öppna appen i Chrome på Android eller datorn.');
+  if(m==='ble'&&!bleOk)bleWarn(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'På iPhone och iPad kan Safari och Chrome inte använda Bluetooth. Gör så här:<br>1. <a href="https://apps.apple.com/app/id1492822055" style="color:inherit;font-weight:700">Hämta Bluefy från App Store</a> (gratis).<br>2. <button type="button" data-copy style="font:inherit;font-weight:700;border:0;background:none;color:inherit;text-decoration:underline;padding:0;cursor:pointer">Kopiera adressen</button> och klistra in den i Bluefy.':'Den här webbläsaren har inte Web Bluetooth. Öppna appen i Chrome på Android eller datorn.');
   renderAll();setState('Redo');
 }
 $('tabSim').addEventListener('click',()=>setMode('sim'));
@@ -810,6 +810,7 @@ $('tutNext').addEventListener('click',()=>{if(tutI<TUT.length-1){tutI++;renderTu
 $('tutBack').addEventListener('click',()=>{if(tutI>0){tutI--;renderTut()}});
 $('tutSkip').addEventListener('click',closeTut);
 document.addEventListener('click',e=>{if(e.target.closest('[data-help]'))openTut()});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(!c)return;const u=location.origin+location.pathname;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{c.textContent='Adressen kopierad!'}).catch(()=>{c.textContent=u})});
 let view='pucks';
 const VIEWS=['pucks','train','manual','stats'];
 function setView(v,fromPop){
