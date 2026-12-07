@@ -16,6 +16,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0d0f12);--ink:light-dark(#121418,#eceef2);--muted:light-dark(#5a606b,#9aa1ad);--panel:light-dark(#ffffff,#171a1f);--line:light-dark(#dde0e6,#2a2f37);--acc:#ff7a1a;--arena:#121417}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.num{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:-.01em}
@@ -65,6 +66,10 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .actions{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:12px}
 .note{font-size:14px;color:var(--muted);margin:8px 0 0}
 .warn{font-size:14px;background:color-mix(in srgb,var(--acc) 14%,var(--panel));border-radius:8px;padding:10px 12px;margin:8px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.chip{font:600 15px Inter,sans-serif;min-height:40px;min-width:48px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--muted);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a0d00}
+.state.target{font:700 clamp(26px,4vw,36px)/1.05 "Barlow Condensed",sans-serif}
 .blelist{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
 .blelist li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;border-bottom:1px solid var(--line);padding:4px 0}
 .hexrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:8px}
@@ -92,7 +97,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 <div class="wrap">
   <div class="top">
     <h1>ReactionX Träning</h1>
-    <p>Kör övningar med simulerade lampor nu, eller koppla in riktiga lampor via Bluetooth. Bluetooth-delen bygger på Metis-protokollet och är ännu inte testad på ReactionX-lampor.</p>
+    <p>Träna reaktion med ReactionX-puckarna via Bluetooth i Chrome, eller prova med simulerade puckar. Välj läge och vilka puckar som är med till höger.</p>
   </div>
 
   <div class="main">
@@ -113,10 +118,10 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
           <button id="tabBle" aria-pressed="false">Bluetooth</button>
         </div>
         <div id="simBox">
-          <label for="simN">Antal lampor: <b id="simNv">6</b></label>
+          <label for="simN">Antal puckar: <b id="simNv">6</b></label>
           <input type="range" id="simN" min="1" max="8" value="6">
           <label class="check"><input type="checkbox" id="bot"> Autoträff (en låtsasspelare slår på lamporna)</label>
-          <p class="note">Klicka eller tryck på en tänd lampa för att träffa den.</p>
+          <p class="note">Klicka eller tryck på en tänd puck för att träffa den.</p>
         </div>
         <div id="bleBox" hidden>
           <button class="btn" id="addBle" style="width:100%">Lägg till lampa</button>
@@ -134,22 +139,42 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 
       <div class="panel">
         <h2>Övning</h2>
-        <div class="row">
-          <div><label for="drill">Typ</label>
-            <select id="drill">
-              <option value="random">Slumpmässig</option>
-              <option value="seq">Sekvens</option>
-              <option value="all">Alla samtidigt</option>
-              <option value="nogo">Grön/röd (slå bara grön)</option>
-            </select></div>
-          <div><label for="nLights">Antal ljus</label><input type="number" id="nLights" min="3" max="200" value="20"></div>
-          <div><label for="color">Färg</label>
+        <label for="drill">Läge</label>
+        <select id="drill">
+          <optgroup label="En puck i taget">
+            <option value="random">Slumpmässig</option>
+            <option value="random2">Slumpmässig, samma kan komma igen</option>
+            <option value="seq">Sekvens i nummerordning</option>
+            <option value="custom">Egen ordning</option>
+            <option value="timed">Tidsjakt</option>
+          </optgroup>
+          <optgroup label="Flera puckar">
+            <option value="multi">Flera samtidigt</option>
+            <option value="all">Alla samtidigt</option>
+          </optgroup>
+          <optgroup label="Beslut">
+            <option value="nogo">Grön/röd (slå bara grön)</option>
+            <option value="target">Hitta färgen</option>
+          </optgroup>
+          <optgroup label="Tränare">
+            <option value="manual">Manuellt (tryck på puck för att tända)</option>
+          </optgroup>
+        </select>
+        <p class="note" id="drillInfo"></p>
+        <div class="row" style="margin-top:10px">
+          <div data-show="random random2 seq custom multi all nogo target"><label for="nLights">Antal ljus</label><input type="number" id="nLights" min="1" max="200" value="20"></div>
+          <div data-show="timed"><label for="tTime">Speltid (s)</label><input type="number" id="tTime" min="5" max="600" step="5" value="30"></div>
+          <div data-show="multi"><label for="kMulti">Antal samtidigt</label><input type="number" id="kMulti" min="2" max="8" value="2"></div>
+          <div data-show="custom" style="grid-column:1/-1"><label for="order">Ordning (puckarnas nummer)</label><input type="text" id="order" value="1, 3, 2, 4" autocomplete="off"></div>
+          <div data-show="random random2 seq custom timed multi all manual"><label for="color">Färg</label>
             <select id="color"><option value="rnd">Slumpad</option><option value="0">Röd</option><option value="1">Gul</option><option value="2">Blå</option><option value="3">Grön</option></select></div>
           <div><label for="mode">Sensor</label>
             <select id="mode"><option value="0">Nära</option><option value="1">Långt</option><option value="2">Vibration låg</option><option value="3">Vibration hög</option></select></div>
-          <div><label for="tmo">Max tid per ljus (s)</label><input type="number" id="tmo" min="0.5" max="10" step="0.5" value="3"></div>
-          <div><label for="pause">Paus mellan (ms)</label><input type="number" id="pause" min="0" max="5000" step="100" value="700"></div>
+          <div data-show="random random2 seq custom timed multi all nogo target"><label for="tmo">Max tid per ljus (s)</label><input type="number" id="tmo" min="0.5" max="10" step="0.5" value="3"></div>
+          <div data-show="random random2 seq custom timed multi all nogo target"><label for="pMin">Paus, min–max (ms)</label><div style="display:flex;gap:6px"><input type="number" id="pMin" min="0" max="10000" step="100" value="500" aria-label="Minsta paus"><input type="number" id="pMax" min="0" max="10000" step="100" value="1500" aria-label="Längsta paus"></div></div>
         </div>
+        <label style="margin-top:10px">Puckar som är med</label>
+        <div class="chips" id="chips"></div>
         <label class="check"><input type="checkbox" id="sound" checked> Ljud vid träff</label>
         <label class="check"><input type="checkbox" id="flash"> Blinka vid träff</label>
         <div class="actions">
@@ -165,7 +190,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
     <div class="stat"><div class="num" id="sAvg">–</div><span>snitt</span></div>
     <div class="stat"><div class="num" id="sBest">–</div><span>bästa</span></div>
     <div class="stat"><div class="num" id="sMiss">0</div><span>missar</span></div>
-    <div class="stat"><div class="num" id="sWrong">0</div><span>fel lampa (röd)</span></div>
+    <div class="stat"><div class="num" id="sWrong">0</div><span>fel puck</span></div>
   </div>
 
   <div class="lower">
@@ -175,7 +200,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
   </div>
 
   <div class="panel" style="margin-top:18px">
-    <h2>Protokoll som appen använder (hypotes)</h2>
+    <h2>Protokoll som appen använder</h2>
     <p class="ref">Tjänst <code>6e400001-b5a3-f393-e0a9-e50e24dcca9e</code>, skriv till <code>…0002</code>, notiser från <code>…0003</code>. Heartbeat <code>20</code> var 3:e sekund. Tänd: <code>02 CC</code> där CC = bit 0 alltid 1, bit 1–2 färg (röd, gul, blå, grön), bit 3 startpip, bit 4 tyst, bit 5 blink, bit 6–7 sensorläge. Träff: <code>03 00 TT FF</code>, TT = tid i hundradelar. Släck: <code>04 05</code> och <code>05</code>. Källa: <a href="https://github.com/cromagn/metis-reaction-protocol">metis-reaction-protocol</a>.</p>
   </div>
 </div>
@@ -184,7 +209,6 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 {
 const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const COLORS=[{n:'Röd',c:'#ff3b3b'},{n:'Gul',c:'#ffd21f'},{n:'Blå',c:'#2f8cff'},{n:'Grön',c:'#22d36b'}];
-const DRILLS={random:'Slumpmässig',seq:'Sekvens',all:'Alla samtidigt',nogo:'Grön/röd'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join(' ');
@@ -213,12 +237,12 @@ function onNotify(l,b){
 }
 
 // ---------- simulerade lampor ----------
-function makeSim(n){simLamps=Array.from({length:n},(_,i)=>({id:i+1,name:'Lampa '+(i+1),kind:'sim',lit:null,armedAt:0,bat:''}))}
+function makeSim(n){simLamps=Array.from({length:n},(_,i)=>({id:i+1,num:i+1,name:'Puck '+(i+1),kind:'sim',lit:null,armedAt:0,bat:''}))}
 function simHit(l){if(l.lit===null)return;const tt=Math.min(255,Math.round((now()-l.armedAt)/10));onNotify(l,[3,0,tt,40+Math.floor(Math.random()*180)])}
 function maybeBot(l){
   if(!$('bot').checked)return;
-  const red=run&&run.drill==='nogo'&&l.lit===0;
-  if(red&&Math.random()>.2)return;
+  const bad=run&&run.alive&&((run.drill==='nogo'&&l.lit===0)||(run.drill==='target'&&l!==run.tLamp));
+  if(bad&&Math.random()>.15)return;
   const armed=l.armedAt,delay=260+Math.random()*560;
   setTimeout(()=>{if(l.lit!==null&&l.armedAt===armed)simHit(l)},delay);
 }
@@ -274,7 +298,9 @@ function renderAll(){
   let cols=ls.length<=4?ls.length:Math.ceil(ls.length/2);if(innerWidth<600)cols=Math.min(cols,3);
   $('pods').style.gridTemplateColumns=ls.length?'repeat('+cols+',minmax(0,1fr))':'';
   ls.forEach(renderPod);
+  ls.forEach(l=>{const el=document.querySelector('.pod[data-id="'+l.id+'"]');if(el)el.style.opacity=excluded.has(key(l))?.35:''});
   $('empty').hidden=ls.length>0;
+  renderChips();
   renderBleList();
 }
 function renderBleList(){
@@ -306,45 +332,84 @@ function renderHist(){
 }
 
 // ---------- övningsmotor ----------
-let run=null;
+const INFO={
+  random:'En puck i taget i slumpad ordning, aldrig samma två gånger i rad.',
+  random2:'En puck i taget, helt slumpmässigt. Samma puck kan komma flera gånger i rad.',
+  seq:'Puckarna tänds i nummerordning, om och om igen.',
+  custom:'Puckarna tänds i den ordning du skriver, t.ex. 1, 3, 2, 4. Ordningen upprepas.',
+  timed:'Så många träffar som möjligt innan tiden är slut.',
+  multi:'Flera slumpade puckar tänds samtidigt. Släck alla innan nästa omgång.',
+  all:'Alla puckar tänds samtidigt. Släck alla så fort du kan.',
+  nogo:'Slå bara när puck lyser grönt. Röd betyder låt bli.',
+  target:'Alla puckar tänds i olika färger. Slå bara den som har färgen som visas på skärmen.',
+  manual:'Tränaren trycker på en puck här i appen för att tända den. Avsluta med Stoppa.'};
+const DRILLS={random:'Slumpmässig',random2:'Slump med upprepning',seq:'Sekvens',custom:'Egen ordning',timed:'Tidsjakt',multi:'Flera samtidigt',all:'Alla samtidigt',nogo:'Grön/röd',target:'Hitta färgen',manual:'Manuellt'};
+let run=null;const excluded=new Set();
+const key=l=>l.kind+'-'+l.num;
+const active=()=>lamps().filter(l=>!excluded.has(key(l)));
 function later(f,ms){const r=run;const id=setTimeout(()=>{if(run===r&&r.alive)f()},ms);r.timers.push(id);return id}
 function pickColor(){const v=$('color').value;return v==='rnd'?Math.floor(Math.random()*4):+v}
-function pauseMs(){const p=Math.max(0,+$('pause').value||0);return p*(.6+Math.random()*.8)}
-function setState(s){$('state').textContent=s}
+function pauseMs(){let a=Math.max(0,+$('pMin').value||0),b=Math.max(0,+$('pMax').value||0);if(b<a)[a,b]=[b,a];return a+Math.random()*(b-a)}
+function setState(s,color){const e=$('state');e.textContent=s;e.style.color=color||'';e.classList.toggle('target',!!color)}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function parseOrder(){return($('order').value.match(/\d+/g)||[]).map(Number)}
+function showDrillFields(){const d=$('drill').value;document.querySelectorAll('[data-show]').forEach(el=>{el.hidden=!el.dataset.show.split(' ').includes(d)});$('drillInfo').textContent=INFO[d]}
 
 function start(){
-  const ls=lamps();
-  if(!ls.length){setState('Inga lampor');return}
+  const d=$('drill').value,act=active();
+  if(!act.length){setState('Välj minst en puck');return}
+  if((d==='target'||d==='multi')&&act.length<2){setState('Läget kräver minst två puckar');return}
+  if(d==='custom'){const nums=new Set(act.map(l=>l.num));if(!parseOrder().some(n=>nums.has(n))){setState('Ordningen matchar inga puckar som är med');return}}
   stop(true);
-  run={alive:true,drill:$('drill').value,n:Math.max(3,+$('nLights').value||20),tmo:Math.max(.5,+$('tmo').value||2)*1000,results:[],miss:0,wrong:0,shown:0,timers:[],seq:0,prev:null};
-  ls.forEach(off);
+  run={alive:true,drill:d,n:Math.max(1,+$('nLights').value||20),tmo:Math.max(.5,+$('tmo').value||3)*1000,results:[],miss:0,wrong:0,shown:0,timers:[],seq:0,prev:null,round:null};
+  lamps().forEach(off);
   $('start').disabled=true;$('stop').disabled=false;$('last').textContent='–';
   renderStats();
+  if(d==='manual'){setState('Tryck på en puck för att tända den');return}
   let c=3;const cel=$('count');cel.classList.add('on');cel.textContent=c;setState('Gör dig redo');
-  const tick=()=>{c--;if(c>0){cel.textContent=c;later(tick,800)}else{cel.classList.remove('on');setState(DRILLS[run.drill]);next()}};
+  const tick=()=>{c--;if(c>0){cel.textContent=c;later(tick,800)}else{cel.classList.remove('on');begin()}};
   later(tick,800);
 }
-function done(){return run.shown>=run.n}
+function begin(){
+  setState(DRILLS[run.drill]);
+  if(run.drill==='timed'){
+    const T=Math.max(5,+$('tTime').value||30)*1000;run.end=now()+T;
+    const clock=()=>{const left=Math.max(0,Math.ceil((run.end-now())/1000));setState('Tid kvar: '+left+' s');if(left>0)later(clock,250)};
+    clock();later(finish,T);
+  }
+  next();
+}
+function done(){return run.drill!=='timed'&&run.drill!=='manual'&&run.shown>=run.n}
+function endRound(){if(!run.round)return;let m=0;run.round.forEach(l=>{if(l.lit!==null){m++;off(l)}});run.miss+=m;run.round=null;renderStats();later(next,pauseMs())}
 function next(){
-  if(!run||!run.alive)return;
+  if(!run||!run.alive||run.drill==='manual')return;
   if(done())return finish();
-  const ls=lamps();if(!ls.length)return stop();
-  if(run.drill==='all'){
-    run.round=new Set(ls.map(l=>l.id));
-    ls.forEach(l=>arm(l,pickColor()));run.shown+=ls.length;
-    run.to=later(()=>{ls.forEach(l=>{if(l.lit!==null){run.miss++;off(l)}});renderStats();later(next,pauseMs())},run.tmo*1.5);
+  const act=active();if(!act.length)return stop();
+  const d=run.drill;
+  if(d==='all'||d==='multi'){
+    const set=d==='all'?act:shuffle(act).slice(0,Math.min(Math.max(2,+$('kMulti').value||2),act.length));
+    run.round=new Set(set);set.forEach(l=>arm(l,pickColor()));run.shown+=set.length;
+    run.to=later(endRound,run.tmo*1.5);return;
+  }
+  if(d==='target'){
+    const tc=Math.floor(Math.random()*4),tl=act[Math.floor(Math.random()*act.length)];
+    run.tColor=tc;run.tLamp=tl;run.shown++;
+    setState('Slå på: '+COLORS[tc].n.toUpperCase(),COLORS[tc].c);
+    const others=[0,1,2,3].filter(c=>c!==tc);
+    act.forEach(l=>arm(l,l===tl?tc:others[Math.floor(Math.random()*others.length)]));
+    run.to=later(()=>{if(tl.lit!==null){run.miss++;setState('Miss')}act.forEach(off);renderStats();later(next,pauseMs())},run.tmo);
     return;
   }
   let l;
-  if(run.drill==='seq'){l=ls[run.seq%ls.length];run.seq++}
-  else{const pool=ls.length>1?ls.filter(x=>x!==run.prev):ls;l=pool[Math.floor(Math.random()*pool.length)]}
+  if(d==='seq'){l=act[run.seq%act.length];run.seq++}
+  else if(d==='custom'){const ord=parseOrder().filter(n=>act.some(x=>x.num===n));l=act.find(x=>x.num===ord[run.seq%ord.length]);run.seq++}
+  else{const pool=(d!=='random2'&&act.length>1)?act.filter(x=>x!==run.prev):act;l=pool[Math.floor(Math.random()*pool.length)]}
   run.prev=l;run.shown++;
-  let color=pickColor();
-  if(run.drill==='nogo')color=Math.random()<.7?3:0;
+  const color=d==='nogo'?(Math.random()<.7?3:0):pickColor();
   arm(l,color);
   run.to=later(()=>{
     if(l.lit===null)return;
-    if(!(run.drill==='nogo'&&l.lit===0)){run.miss++;setState('Miss')}else setState('Bra, du lät bli');
+    if(d==='nogo'&&l.lit===0)setState('Bra, du lät bli');else{run.miss++;if(d!=='timed')setState('Miss')}
     off(l);renderStats();later(next,pauseMs());
   },run.tmo);
 }
@@ -355,29 +420,46 @@ function handleHit(l,tt,force){
   const color=l.lit;off(l);
   const el=document.querySelector('.pod[data-id="'+l.id+'"]');if(el){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
   if(!run||!run.alive){$('last').textContent=fmt(ms);return}
-  if(run.drill==='nogo'&&color===0){run.wrong++;setState('Fel, den var röd');clearTimeout(run.to);renderStats();later(next,pauseMs());return}
-  run.results.push({name:l.name,ms,force});
+  const d=run.drill;
+  if((d==='nogo'&&color===0)||(d==='target'&&l!==run.tLamp)){
+    run.wrong++;renderStats();
+    if(d==='nogo'){setState('Fel, den var röd');clearTimeout(run.to);later(next,pauseMs())}
+    return;
+  }
+  run.results.push({name:l.name,num:l.num,ms,force});
   $('last').textContent=fmt(ms);
   renderStats();
-  if(run.drill==='all'){run.round.delete(l.id);if(lamps().every(x=>x.lit===null)){clearTimeout(run.to);later(next,pauseMs())}return}
+  if(d==='manual')return;
+  if(d==='target'){clearTimeout(run.to);active().forEach(off);setState('Träff!');later(next,pauseMs());return}
+  if(d==='all'||d==='multi'){if(run.round){run.round.delete(l);if(!run.round.size){clearTimeout(run.to);run.round=null;later(next,pauseMs())}}return}
   clearTimeout(run.to);later(next,pauseMs());
 }
 function finish(){
   const r=run;r.alive=false;r.timers.forEach(clearTimeout);
-  lamps().forEach(off);
+  lamps().forEach(off);$('count').classList.remove('on');
   const ms=r.results.map(x=>x.ms);
   const avg=ms.length?ms.reduce((a,b)=>a+b,0)/ms.length:null;
   setState('Klart: '+r.results.length+' träffar, snitt '+fmt(avg));
   const d=new Date();
-  const h=loadHist();h.unshift({date:d.toLocaleDateString('sv-SE')+' '+d.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}),drill:DRILLS[r.drill]+(mode==='sim'?' (sim)':''),avg,best:ms.length?Math.min(...ms):null,miss:r.miss+r.wrong});saveHist(h);renderHist();
+  if(r.results.length||r.miss||r.wrong){const h=loadHist();h.unshift({date:d.toLocaleDateString('sv-SE')+' '+d.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}),drill:DRILLS[r.drill]+(r.drill==='timed'?' '+r.results.length+' st':'')+(mode==='sim'?' (sim)':''),avg,best:ms.length?Math.min(...ms):null,miss:r.miss+r.wrong});saveHist(h);renderHist()}
   $('start').disabled=false;$('stop').disabled=true;
 }
 function stop(silent){
+  if(run&&run.alive&&run.drill==='manual'&&!silent){finish();return}
   if(run){run.alive=false;run.timers.forEach(clearTimeout)}
   $('count').classList.remove('on');
   lamps().forEach(off);
   $('start').disabled=false;$('stop').disabled=true;
   if(!silent)setState('Stoppad');
+}
+function renderChips(){
+  const ls=lamps();
+  $('chips').innerHTML=ls.length?ls.map(l=>'<button class="chip" data-k="'+esc(key(l))+'" aria-pressed="'+!excluded.has(key(l))+'">'+esc(String(l.num<900?l.num:l.name))+'</button>').join(''):'<span class="note">Inga puckar ännu.</span>';
+}
+function podTap(l){
+  if(l.lit!==null&&l.kind==='sim')return simHit(l);
+  if(run&&run.alive&&run.drill==='manual'){if(l.lit===null)arm(l,pickColor());else off(l);return}
+  if(!(run&&run.alive)&&l.kind==='ble'){if(l.lit===null)arm(l,3);else off(l)}
 }
 
 // ---------- händelser ----------
@@ -392,8 +474,10 @@ $('tabSim').addEventListener('click',()=>setMode('sim'));
 $('tabBle').addEventListener('click',()=>setMode('ble'));
 addEventListener('resize',()=>{if(!run||!run.alive)renderAll()});
 $('simN').addEventListener('input',e=>{$('simNv').textContent=e.target.value;stop(true);makeSim(+e.target.value);renderAll()});
-$('pods').addEventListener('pointerdown',e=>{const b=e.target.closest('.pod');if(!b)return;const l=lamps().find(x=>x.id===+b.dataset.id);if(l&&l.kind==='sim')simHit(l)});
-$('pods').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest('.pod');if(!b)return;e.preventDefault();const l=lamps().find(x=>x.id===+b.dataset.id);if(l&&l.kind==='sim')simHit(l)});
+$('pods').addEventListener('pointerdown',e=>{const b=e.target.closest('.pod');if(!b)return;const l=lamps().find(x=>x.id===+b.dataset.id);if(l)podTap(l)});
+$('pods').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest('.pod');if(!b)return;e.preventDefault();const l=lamps().find(x=>x.id===+b.dataset.id);if(l)podTap(l)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;if(excluded.has(k))excluded.delete(k);else excluded.add(k);renderChips();renderAll()});
+$('drill').addEventListener('change',showDrillFields);
 $('addBle').addEventListener('click',addBle);
 $('bleList').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b)removeBle(+b.dataset.rm)});
 $('hexSend').addEventListener('click',hexSend);
@@ -401,7 +485,7 @@ $('hex').addEventListener('keydown',e=>{if(e.key==='Enter')hexSend()});
 $('start').addEventListener('click',start);
 $('stop').addEventListener('click',()=>stop());
 
-makeSim(6);renderAll();renderStats();renderHist();
+makeSim(6);showDrillFields();renderAll();renderStats();renderHist();
 log('sys','Simulerat läge. Bytes som skulle skickas till riktiga lampor visas här.');
 }
 </script>
