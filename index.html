@@ -17,6 +17,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+body:not(.dev) .dev-only{display:none!important}
+h1{cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.devtag{font:600 13px Inter,sans-serif;background:var(--acc);color:#1a0d00;border-radius:6px;padding:2px 8px;vertical-align:middle;margin-left:8px}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.num{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:-.01em}
@@ -81,7 +84,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .stat .num{font-size:40px;line-height:1;font-weight:700;white-space:nowrap}
 .stat span{font-size:14px;color:var(--muted)}
-.lower{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.lower{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
 @media(max-width:960px){.lower{grid-template-columns:minmax(0,1fr)}}
 .bars{display:grid;gap:8px}
 .bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px}
@@ -100,8 +103,8 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>ReactionX Träning</h1>
-    <p>Träna reaktion med ReactionX-puckarna via Bluetooth i Chrome, eller prova med simulerade puckar. Välj läge och vilka puckar som är med till höger.</p>
+    <h1 id="title">ReactionX Träning<span class="devtag dev-only">Testläge</span></h1>
+    <p>Anslut ReactionX-puckarna via Bluetooth i Chrome, välj läge och vilka puckar som är med, och tryck Starta.</p>
   </div>
 
   <div class="main">
@@ -111,13 +114,13 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
         <div class="state" id="state">Redo</div>
       </div>
       <div class="pods" id="pods"></div>
-      <div class="empty" id="empty" hidden>Inga lampor anslutna. Tryck på <b>Lägg till lampa</b> till höger.</div>
+      <div class="empty" id="empty" hidden>Inga puckar anslutna. Tryck på <b>Lägg till puck</b>.</div>
       <div class="count" id="count" aria-live="assertive"></div>
     </section>
 
     <div class="side">
       <div class="panel">
-        <div class="tabs" role="group" aria-label="Läge">
+        <div class="tabs dev-only" role="group" aria-label="Läge">
           <button id="tabSim" aria-pressed="true">Simulerat</button>
           <button id="tabBle" aria-pressed="false">Bluetooth</button>
         </div>
@@ -128,19 +131,19 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
           <p class="note">Klicka eller tryck på en tänd puck för att träffa den.</p>
         </div>
         <div id="bleBox" hidden>
-          <button class="btn" id="addBle" style="width:100%">Lägg till lampa</button>
+          <button class="btn" id="addBle" style="width:100%">Lägg till puck</button>
           <div id="bleWarn"></div>
           <ul class="blelist" id="bleList"></ul>
           <label for="chargeMin">Laddtid från tomt till fullt (min)</label>
           <input type="number" id="chargeMin" min="10" max="600" step="5" placeholder="Okänd, fyll i när du vet" style="margin-bottom:6px">
           <p class="note">Användningstiden räknas ut från hur fort batteriet sjunker. Den blir säker först efter 10–15 minuter och sparas per puck till nästa gång.</p>
-          <label for="hexLamp">Testkonsol: skicka hex till en lampa</label>
-          <div class="hexrow">
+          <label class="dev-only" for="hexLamp">Testkonsol: skicka hex till en lampa</label>
+          <div class="hexrow dev-only">
             <select id="hexLamp" aria-label="Lampa"></select>
             <input type="text" id="hex" value="20" aria-label="Hex-bytes" autocomplete="off" spellcheck="false">
             <button class="btn" id="hexSend">Skicka</button>
           </div>
-          <p class="note">Snabbval: <code>20</code> status, <code>02 01</code> röd, <code>02 07</code> grön, <code>04 05</code> sedan <code>05</code> släck.</p>
+          <p class="note dev-only">Snabbval: <code>20</code> status, <code>02 01</code> röd, <code>02 07</code> grön, <code>04 05</code> sedan <code>05</code> släck.</p>
         </div>
       </div>
 
@@ -203,10 +206,10 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
   <div class="lower">
     <div class="panel"><h2>Snitt per lampa</h2><div class="bars" id="bars"><p class="note">Visas när du har träffar.</p></div></div>
     <div class="panel"><h2>Historik</h2><div class="scroll"><table><thead><tr><th>Datum</th><th>Övning</th><th class="r">Snitt</th><th class="r">Bästa</th><th class="r">Miss</th></tr></thead><tbody id="hist"></tbody></table></div><p class="note" id="histNote">Sparas bara i den här webbläsaren.</p></div>
-    <div class="panel"><h2>Bluetooth-logg</h2><pre class="log" id="log"></pre><p class="note">Visar exakt vilka bytes som skickas och tas emot, även i simulerat läge.</p></div>
+    <div class="panel dev-only"><h2>Bluetooth-logg</h2><pre class="log" id="log"></pre><p class="note">Visar exakt vilka bytes som skickas och tas emot, även i simulerat läge.</p></div>
   </div>
 
-  <div class="panel" style="margin-top:18px">
+  <div class="panel dev-only" style="margin-top:18px">
     <h2>Protokoll som appen använder</h2>
     <p class="ref">Tjänst <code>6e400001-b5a3-f393-e0a9-e50e24dcca9e</code>, skriv till <code>…0002</code>, notiser från <code>…0003</code>. Heartbeat <code>20</code> var 3:e sekund. Tänd: <code>02 CC</code> där CC = bit 0 alltid 1, bit 1–2 färg (röd, gul, blå, grön), bit 3 startpip, bit 4 tyst, bit 5 blink, bit 6–7 sensorläge. Träff: <code>03 00 TT FF</code>, TT = tid i hundradelar. Släck: <code>04 05</code> och <code>05</code>. Källa: <a href="https://github.com/cromagn/metis-reaction-protocol">metis-reaction-protocol</a>.</p>
   </div>
@@ -519,7 +522,14 @@ $('hex').addEventListener('keydown',e=>{if(e.key==='Enter')hexSend()});
 $('start').addEventListener('click',start);
 $('stop').addEventListener('click',()=>stop());
 
+// Testläge: tryck 10 gånger på rubriken inom 4 sekunder
+let taps=[];
+function setDev(on){document.body.classList.toggle('dev',on);try{localStorage.setItem('reactionx-test',on?'1':'0')}catch(e){}if(!on&&mode!=='ble')setMode('ble')}
+$('title').addEventListener('click',()=>{const t=Date.now();taps=taps.filter(x=>t-x<4000);taps.push(t);if(taps.length>=10){taps=[];const on=!document.body.classList.contains('dev');setDev(on);setState(on?'Testläge på':'Testläge av')}});
+let devOn=false;try{devOn=localStorage.getItem('reactionx-test')==='1'}catch(e){}
+document.body.classList.toggle('dev',devOn);
 makeSim(6);showDrillFields();renderAll();renderStats();renderHist();
+if(!devOn)setMode('ble');
 log('sys','Simulerat läge. Bytes som skulle skickas till riktiga lampor visas här.');
 }
 </script>
