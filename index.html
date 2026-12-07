@@ -327,6 +327,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
   <section class="screen" id="uManual">
     <h2>Manuellt</h2>
     <p class="sub">Du är tränaren. Tryck på en puck på skärmen så tänds den, och appen mäter hur snabbt den släcks.</p>
+    <label class="check" style="margin:0 0 16px;font-size:16px"><input type="checkbox" id="uHold"> Fast ljus: puck lyser tills du trycker på den igen eller väljer en annan. Den reagerar inte på handen.</label>
     <button class="bigbtn" id="uManStart">Starta manuellt läge</button>
   </section>
   <section class="screen" id="uStats">
@@ -540,7 +541,7 @@ function renderBleList(){
 function fmt(ms){return ms==null?'–':ms>=1000?(ms/1000).toFixed(2)+' s':Math.round(ms)+' ms'}
 function renderStats(){
   const r=run?run.results:[];
-  const pg=document.getElementById('uRunProg');if(pg&&run)pg.textContent=run.drill==='timed'?r.length+' träffar':run.drill==='manual'?r.length+' träffar':r.length+' av '+run.n+' · '+(run.miss+run.wrong)+' miss';
+  const pg=document.getElementById('uRunProg');if(pg&&run)pg.textContent=run.hold?'Fast ljus':run.drill==='timed'?r.length+' träffar':run.drill==='manual'?r.length+' träffar':r.length+' av '+run.n+' · '+(run.miss+run.wrong)+' miss';
   const ms=r.map(x=>x.ms);
   $('sHits').textContent=r.length;
   $('sAvg').textContent=ms.length?fmt(ms.reduce((a,b)=>a+b,0)/ms.length):'–';
@@ -646,6 +647,7 @@ function next(){
 }
 function handleHit(l,tt,force){
   if(l.lit===null)return;
+  if(run&&run.alive&&run.drill==='manual'&&run.hold){send(l,[0x02,cfgByte(l.lit)]);return}
   const host=now()-l.armedAt;
   const ms=(tt>0&&host<2500)?tt*10:Math.round(host);
   const color=l.lit;off(l);
@@ -689,6 +691,7 @@ function renderChips(){
   $('chips').innerHTML=ls.length?ls.map(l=>'<button class="chip" data-k="'+esc(key(l))+'" aria-pressed="'+!excluded.has(key(l))+'">'+esc(String(l.num<900?l.num:l.name))+'</button>').join(''):'<span class="note">Inga puckar ännu.</span>';
 }
 function podTap(l){
+  if(run&&run.alive&&run.drill==='manual'&&run.hold){if(l.lit!==null)off(l);else{lamps().forEach(x=>{if(x!==l&&x.lit!==null)off(x)});arm(l,pickColor())}return}
   if(l.lit!==null&&l.kind==='sim')return simHit(l);
   if(run&&run.alive&&run.drill==='manual'){if(l.lit===null)arm(l,pickColor());else off(l);return}
   if(!(run&&run.alive)&&l.kind==='ble'){if(l.lit===null)arm(l,3);else off(l)}
@@ -834,7 +837,9 @@ $('uAll').addEventListener('click',()=>reconnectAll(false));
 if(!canRemember)$('uAll').hidden=true,$('uAdd').className='bigbtn';
 $('uToTrain').addEventListener('click',()=>setView('train'));
 $('uTiles').addEventListener('click',e=>{const b=e.target.closest('.ptile');if(!b||(run&&run.alive))return;const l=bleLamps.find(x=>x.id===+b.dataset.id);if(!l||l.lit!==null)return;arm(l,3);renderUPucks();setTimeout(()=>{off(l);renderUPucks()},1500)});
-$('uManStart').addEventListener('click',()=>{if(!lamps().length){setView('pucks');return}lastAct={a:{name:'Manuellt',drill:'manual',p:{tmo:3,pMin:0,pMax:0},step:'n'},val:0};$('drill').value='manual';$('color').value='rnd';showDrillFields();$('uRunName').textContent='Manuellt';start();if(run&&run.alive)run.label='Manuellt'});
+try{$('uHold').checked=localStorage.getItem('reactionx-fast')==='1'}catch(e){}
+$('uHold').addEventListener('change',e=>{try{localStorage.setItem('reactionx-fast',e.target.checked?'1':'0')}catch(x){}});
+$('uManStart').addEventListener('click',()=>{if(!lamps().length){setView('pucks');return}lastAct={a:{name:'Manuellt',drill:'manual',p:{tmo:3,pMin:0,pMax:0},step:'n'},val:0};$('drill').value='manual';$('color').value='rnd';showDrillFields();$('uRunName').textContent='Manuellt';start();if(run&&run.alive)run.label='Manuellt';if(run&&run.alive){run.hold=$('uHold').checked;if(run.hold){run.label='Manuellt, fast ljus';setState('Tryck på en puck för att tända den. Tryck igen för att släcka.')}renderStats()}});
 $('arenaStop').addEventListener('click',()=>stop());
 
 makeSim(6);showDrillFields();renderAll();renderStats();renderHist();
